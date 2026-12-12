@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shift to Calendar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#17202b;--mute:#5d6b7a;--line:#d9dfe6;--acc:#0b6b62;--acc2:#e8f3f1;--bar:#0b6b62;--warn:#a4430b}
+@media(prefers-color-scheme:dark){:root{--bg:#10161d;--card:#18212b;--ink:#eaf0f5;--mute:#93a1b0;--line:#2a3643;--acc:#4cc2b3;--acc2:#16302d;--bar:#4cc2b3;--warn:#f0a066}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:480px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:30px;line-height:1.1;margin:8px 0 6px;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;margin-bottom:8px}
+input[type=text]{width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:120px;border:2px dashed var(--line);border-radius:14px;text-align:center;color:var(--mute);cursor:pointer;overflow:hidden}
+.drop img{max-width:100%;max-height:200px;display:block}
+.drop strong{color:var(--ink)}
+button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:14px;padding:15px;width:100%;background:var(--acc);color:#fff;cursor:pointer}
+@media(prefers-color-scheme:dark){button{color:#06201d}}
+button.ghost{background:var(--acc2);color:var(--acc);margin-top:10px}
+button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.msg{color:var(--mute);font-size:14px;margin:10px 0 0;min-height:1.2em}
+.msg.err{color:var(--warn)}
+.day{display:grid;grid-template-columns:62px 1fr;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.day:first-child{border-top:0}
+.d{font-weight:700}.d small{display:block;font-weight:500;color:var(--mute)}
+.track{position:relative;height:12px;border-radius:6px;background:var(--bg);grid-column:2}
+.fill{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--bar)}
+.day input{grid-column:2;padding:8px 10px;font-size:15px;border-radius:10px}
+.hrs{grid-column:2;display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Shift to Calendar</h1>
+<p class="sub">Upload your schedule, type your name, add your shifts to Apple Calendar.</p>
+
+<div class="card">
+  <label for="name">Your name</label>
+  <input id="name" type="text" placeholder="Jack" autocomplete="given-name" autocapitalize="words">
+</div>
+
+<div class="card">
+  <label>Schedule screenshot</label>
+  <div class="drop" id="drop" role="button" tabindex="0"><strong>Tap to choose a screenshot</strong><span>Thursday to Wednesday</span></div>
+  <input id="file" type="file" accept="image/*" class="hide">
+  <p class="msg" id="msg"></p>
+  <button id="scan" disabled style="margin-top:8px">Read schedule</button>
+</div>
+
+<div class="card hide" id="res">
+  <label>Check your shifts</label>
+  <div id="days"></div>
+  <button id="add">Add to Apple Calendar</button>
+  <button id="dl" class="ghost">Save .ics file</button>
+  <p class="msg">Times that look wrong can be edited above. Use OP / CL, or times like 7AM-3PM. Leave blank for days off.</p>
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const OPEN=7,CLOSE=19; // store hours: 7AM open, 7PM close
+let img=null, rows=[]; // rows: {date:Date, text:string}
+
+$('drop').onclick=()=>$('file').click();
+$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')$('file').click()};
+$('file').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  img=new Image(); img.onload=()=>{$('scan').disabled=false;msg('')};
+  img.src=URL.createObjectURL(f);
+  $('drop').innerHTML='';$('drop').appendChild(img);
+};
+const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')};
+
+/* ---------- shift text -> {start,end} hours (decimal) or null ---------- */
+function parseShift(raw){
+  let s=(raw||'').toUpperCase().replace(/\s+/g,'').replace(/[–—~_]/g,'-');
+  if(!s||/^(OFF|PTO|VAC|N\/A|-)$/.test(s))return null;
+  s=s.replace(/OPENING|OPEN|OP/g,'7AM').replace(/CLOSING|CLOSE|CL/g,'7PM');
+  const m=s.match(/^(\d{1,2})(?::?(\d\d))?(AM|PM)?-(\d{1,2})(?::?(\d\d))?(AM|PM)?$/);
+  if(!m)return null;
+  const h=(n,mi,ap,guess)=>{n=+n;ap=ap||guess;if(ap==='PM'&&n<12)n+=12;if(ap==='AM'&&n===12)n=0;return n+(mi?+mi/60:0)};
+  const guessAp=n=>(+n>=7&&+n<=11)?'AM':'PM';
+  const start=h(m[1],m[2],m[3],guessAp(m[1]));
+  const end=h(m[4],m[5],m[6],(+m[4]>=7&&+m[4]<=11&&start<12&&!m[6])?'PM':'PM');
+  return end>start?{start,end}:null;
+}
+const fmt=n=>{const h=Math.floor(n),m=Math.round((n-h)*60);const ap=h>=12?'PM':'AM';return ((h%12)||12)+(m?':'+String(m).padStart(2,'0'):'')+ap};
+
+/* ---------- image prep: upscale, invert dark-mode screenshots ---------- */
+function prep(im){
+  const sc=Math.max(1,2200/im.naturalWidth),c=document.createElement('canvas');
+  c.width=im.naturalWidth*sc;c.height=im.naturalHeight*sc;
+  const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height),p=d.data;let sum=0;
+  for(let i=0;i<p.length;i+=16)sum+=p[i]*.3+p[i+1]*.59+p[i+2]*.11;
+  const dark=sum/(p.length/16)<120;
+  for(let i=0;i<p.length;i+=4){let g=p[i]*.3+p[i+1]*.59+p[i+2]*.11;if(dark)g=255-g;g=g>150?255:g<110?0:g;p[i]=p[i+1]=p[i+2]=g}
+  x.putImageData(d,0,0);return c;
+}
+
+/* ---------- OCR + table reading ---------- */
+const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
+
+$('scan').onclick=async()=>{
+  const name=$('name').value.trim().toLowerCase();
+  if(!name){msg('Enter your name first.',1);$('name').focus();return}
+  $('scan').disabled=true;$('res').classList.add('hide');msg('Reading schedule…');
+  try{
+    const cv=prep(img);
+    const w=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')msg('Reading schedule… '+Math.round(m.progress*100)+'%')}});
+    await w.setParameters({tessedit_pageseg_mode:'11'});
+    const words=(await w.recognize(cv)).data.words.map(o=>({t:o.text.trim(),x0:o.bbox.x0,x1:o.bbox.x1,y0:o.bbox.y0,y1:o.bbox.y1})).filter(o=>o.t);
+    await w.terminate();
+    words.forEach(o=>{o.cx=(o.x0+o.x1)/2;o.cy=(o.y0+o.y1)/2;o.h=o.y1-o.y0});
+    // header dates (e.g. 12/03)
+    let heads=words.filter(o=>/^\d{1,2}\/\d{1,2}$/.test(o.t));
+    if(!heads.length)throw 'Could not find the dates. Try a clearer, full-width screenshot.';
+    const top=Math.min(...heads.map(o=>o.cy));heads=heads.filter(o=>Math.abs(o.cy-top)<o.h*2).sort((a,b)=>a.cx-b.cx).slice(0,7);
+    // name cell: leftmost close match
+    const cands=words.filter(o=>o.cy>top+o.h&&o.cx<heads[0].x0&&(o.t.toLowerCase()===name||(name.length>3&&lev(o.t.toLowerCase(),name)<=1)));
+    if(!cands.length)throw `Couldn't find "${$('name').value.trim()}" in the schedule. Check the spelling.`;
+    const me=cands.sort((a,b)=>a.x0-b.x0)[0],band=Math.max(me.h*.8,14);
+    const cells=heads.map(()=>[]);
+    words.filter(o=>o.x0>me.x1&&Math.abs(o.cy-me.cy)<band).forEach(o=>{
+      let bi=0;heads.forEach((hd,i)=>{if(Math.abs(hd.cx-o.cx)<Math.abs(heads[bi].cx-o.cx))bi=i});cells[bi].push(o)});
+    const now=new Date();
+    rows=heads.map((hd,i)=>{
+      const [mo,da]=hd.t.split('/').map(Number);let y=now.getFullYear();
+      let d=new Date(y,mo-1,da);
+      if(d-now>182*864e5)d=new Date(y-1,mo-1,da);else if(now-d>182*864e5)d=new Date(y+1,mo-1,da);
+      return{date:d,text:cells[i].sort((a,b)=>a.x0-b.x0).map(o=>o.t).join('')};
+    });
+    render();msg('');
+  }catch(e){msg(String(e),1)}
+  $('scan').disabled=false;
+};
+
+/* ---------- review list ---------- */
+function render(){
+  $('days').innerHTML='';
+  rows.forEach((r,i)=>{
+    const el=document.createElement('div');el.className='day';
+    el.innerHTML=`<div class="d">${r.date.toLocaleDateString('en-US',{weekday:'short'})}<small>${r.date.getMonth()+1}/${r.date.getDate()}</small></div>
+    <div class="track"><div class="fill"></div></div>
+    <input type="text" value="${r.text}" aria-label="Shift for ${r.date.toDateString()}" autocapitalize="characters">
+    <div class="hrs"><span>7AM</span><span>7PM</span></div>`;
+    const inp=el.querySelector('input'),fill=el.querySelector('.fill');
+    const upd=()=>{r.text=inp.value;const s=parseShift(r.text);
+      if(s){const a=Math.max(OPEN,s.start),b=Math.min(CLOSE,s.end);fill.style.left=(a-OPEN)/(CLOSE-OPEN)*100+'%';fill.style.width=(b-a)/(CLOSE-OPEN)*100+'%';fill.style.display=''}
+      else fill.style.display='none'};
+    inp.oninput=upd;upd();$('days').appendChild(el);
+  });
+  $('res').classList.remove('hide');$('res').scrollIntoView({behavior:'smooth'});
+}
+
+/* ---------- .ics ---------- */
+function buildICS(){
+  const p=n=>String(n).padStart(2,'0'),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  const ts=(d,h)=>`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}T${p(Math.floor(h))}${p(Math.round((h%1)*60))}00`;
+  const ev=rows.map((r,i)=>{const s=parseShift(r.text);if(!s)return'';
+    return['BEGIN:VEVENT',`UID:shift-${ts(r.date,0)}-${i}@shift-to-calendar`,`DTSTAMP:${stamp}`,
+      `DTSTART:${ts(r.date,s.start)}`,`DTEND:${ts(r.date,s.end)}`,`SUMMARY:Work (${fmt(s.start)}-${fmt(s.end)})`,'END:VEVENT'].join('\r\n')}).filter(Boolean);
+  if(!ev.length)return null;
+  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Shift to Calendar//EN','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n');
+}
+function fileOut(){const t=buildICS();if(!t){msg('No shifts to add.',1);return null}
+  return new File([t],'work-schedule.ics',{type:'text/calendar'})}
+const API='https://shift-cal.ninjaboy8722.workers.dev'; // e.g. https://shift-cal.yourname.workers.dev (no slash at the end)
+$('add').onclick=async()=>{
+  const p=n=>String(n).padStart(2,'0');
+  const shifts=rows.map(r=>{const s=parseShift(r.text),d=r.date;
+    return{date:`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,start:s?s.start:null,end:s?s.end:null}});
+  $('add').disabled=true;
+  try{
+    let tok=null;try{tok=localStorage.getItem('cal-token')}catch(e){}
+    const res=await fetch(API+'/shifts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,shifts})});
+    if(!res.ok)throw 0;
+    const {token}=await res.json();
+    try{localStorage.setItem('cal-token',token)}catch(e){}
+    location.href='webcal://'+API.replace('https://','')+'/cal/'+token+'.ics';
+  }catch(e){msg('Could not reach the server. Use "Save .ics file" instead.',1)}
+  $('add').disabled=false;
+};
+$('dl').onclick=()=>{const f=fileOut();if(f)save(f)};
+function save(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
+</script>
+</body>
+</html>
