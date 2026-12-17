@@ -5,6 +5,7 @@
 <title>Shift to Calendar</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--bg:#eef1f4;--card:#fff;--ink:#17202b;--mute:#5d6b7a;--line:#d9dfe6;--acc:#0b6b62;--acc2:#e8f3f1;--bar:#0b6b62;--warn:#a4430b;--badbg:#fdeee4}
@@ -105,8 +106,9 @@ td input.bad{background:var(--badbg);border-color:var(--warn)}
 </main>
 
 <script>
-const API='PASTE_WORKER_ADDRESS_HERE';          // e.g. https://shift-cal.yourname.workers.dev (no slash at the end)
-const CLIENT_ID='PASTE_GOOGLE_CLIENT_ID_HERE';  // Google sign-in Client ID (same as in worker.js)
+const CFG=window.SHIFTCAL||{};                    // your two settings live in config.js
+const API=(CFG.API||'').replace(/\/+$/,''),CLIENT_ID=CFG.CLIENT_ID||'';
+const hasApi=/^https:\/\/.+/.test(API),hasId=!!CLIENT_ID&&!CLIENT_ID.startsWith('PASTE_');
 const $=id=>document.getElementById(id);
 const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')};
 
@@ -247,16 +249,17 @@ function setHost(token){
 }
 $('signout').onclick=()=>{try{google.accounts.id.disableAutoSelect()}catch(e){}setHost('')};
 function initGoogle(tries=0){
-  if(CLIENT_ID.startsWith('PASTE_')){$('mgr').classList.add('hide');return}
+  if(!hasId){$('mgr').classList.add('hide');return}
   if(!window.google||!google.accounts){if(tries<40)setTimeout(()=>initGoogle(tries+1),250);else $('gmsg').textContent='Google sign-in could not load.';return}
   google.accounts.id.initialize({client_id:CLIENT_ID,callback:r=>setHost(r.credential)});
   google.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',text:'signin_with'});
 }
 try{const c=sessionStorage.getItem('cred');if(c)setHost(c)}catch(e){}
 initGoogle();
-(async()=>{let s='v4';
-  try{const r=await fetch(API+'/');s+=(await r.text()).includes('Shift Cal')?' · server connected':' · server answered, but not Shift Cal'}catch(e){s+=' · server not reachable (check the API address)'}
-  s+=CLIENT_ID.startsWith('PASTE_')?' · manager sign-in off':' · manager sign-in on';$('ver').textContent=s})();
+(async()=>{let s='v5';
+  if(!hasApi)s+=' · Worker address missing: set API in config.js';
+  else try{const r=await fetch(API+'/');s+=(await r.text()).includes('Shift Cal')?' · server connected':' · that address is not the Shift Cal Worker (check API in config.js)'}catch(e){s+=' · server not reachable (check API in config.js)'}
+  s+=hasId?' · manager sign-in on':' · manager sign-in off (add CLIENT_ID in config.js)';$('ver').textContent=s})();
 async function hostPost(path,body){
   const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:cred,...body})});
   if(r.status===401){setHost('');$('gmsg').textContent='Session ended. Sign in again.';throw 'signin'}
