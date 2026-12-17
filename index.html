@@ -101,6 +101,7 @@ td input.bad{background:var(--badbg);border-color:var(--warn)}
   <div id="gbtn"></div>
   <p class="msg" id="gmsg"></p>
 </div>
+<p class="msg" id="ver" style="text-align:center;margin-top:20px"></p>
 </main>
 
 <script>
@@ -134,7 +135,9 @@ function parseTable(words){
   heads=heads.filter(o=>Math.abs(o.cy-top)<o.h*2).sort((a,b)=>a.cx-b.cx).slice(0,7);
   if(heads.length<7)throw `Found ${heads.length} of 7 dates. Try a clearer, full-width screenshot.`;
   const gap=(heads[6].cx-heads[0].cx)/6,colL=heads[0].cx-gap/2;
-  const nameW=words.filter(o=>o.cy-top>o.h&&o.x1<colL&&/[A-Za-z]{2,}/.test(o.t)).sort((a,b)=>a.cy-b.cy);
+  // Names start at a common left edge. Junk OCR'd from the row-number gutter (like "oe") sits further left, so drop it.
+  const xs=words.filter(o=>o.cy-top>o.h&&o.x1<colL&&/[A-Za-z]{3,}/.test(o.t)).map(o=>o.x0).sort((a,b)=>a-b),nl=xs[xs.length>>1]||0;
+  const nameW=words.filter(o=>o.cy-top>o.h&&o.x1<colL&&o.x1>=nl&&/[A-Za-z]{2,}/.test(o.t)).sort((a,b)=>a.cy-b.cy);
   const rows=[];
   for(const w of nameW){const r=rows.find(r=>Math.abs(r.cy-w.cy)<Math.max(w.h*.7,10));r?r.w.push(w):rows.push({cy:w.cy,h:w.h,w:[w]})}
   const out=[];
@@ -184,7 +187,8 @@ $('scan').onclick=async()=>{
       if(d-now>182*864e5)d=new Date(y-1,mo-1,da);else if(now-d>182*864e5)d=new Date(y+1,mo-1,da);return d});
     if(cred){people=t.people;if(!people.length)throw 'Found the dates but no names. Try a clearer screenshot.';renderTable()}
     else{const me=t.people.find(p=>sameName(p.name,name));
-      if(!me)throw `Couldn't find "${name}" in the schedule. Check the spelling.`;
+      if(!me){rows=dates.map(d=>({date:d,text:''}));renderMine();
+        throw `Couldn't find "${name}". I read these names: ${t.people.map(p=>p.name).join(', ')||'none'}. Check the spelling, or type your shifts below.`}
       rows=dates.map((d,i)=>({date:d,text:me.cells[i]}));renderMine()}
     msg('');
   }catch(e){msg(String(e),1)}
@@ -250,6 +254,9 @@ function initGoogle(tries=0){
 }
 try{const c=sessionStorage.getItem('cred');if(c)setHost(c)}catch(e){}
 initGoogle();
+(async()=>{let s='v4';
+  try{const r=await fetch(API+'/');s+=(await r.text()).includes('Shift Cal')?' · server connected':' · server answered, but not Shift Cal'}catch(e){s+=' · server not reachable (check the API address)'}
+  s+=CLIENT_ID.startsWith('PASTE_')?' · manager sign-in off':' · manager sign-in on';$('ver').textContent=s})();
 async function hostPost(path,body){
   const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:cred,...body})});
   if(r.status===401){setHost('');$('gmsg').textContent='Session ended. Sign in again.';throw 'signin'}
