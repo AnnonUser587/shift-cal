@@ -128,29 +128,145 @@ const isBad=t=>{const x=(t||'').trim().toUpperCase();return !!x&&!/^(OFF|PTO|VAC
 const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
 const sameName=(a,b)=>{a=a.toLowerCase().trim();b=b.toLowerCase().trim();return a===b||(b.length>3&&lev(a,b)<=1)};
+
+/* ---- OCR clean-up: fixes common misreads, leaves anything it is unsure about untouched (so it shows red) ---- */
+const OFFWORDS=['OFF','PTO','VAC'];
+const DIGIT_LOOK={O:'0',D:'0',Q:'9',T:'7',I:'1',L:'1','|':'1','!':'1',S:'5',B:'8',Z:'2'};
+function fixTime(s,loose){                             // one side of a range, e.g. "11AM", "1lAM", "7PN". loose = the other side is clearly a time
+  if(!loose&&!/\d/.test(s))return null;
+  const m=s.match(/^([0-9OQDTILS|!BZ]{1,2})(?::?([0-9OQDTILS|!BZ]{2}))?([A-Z]{0,2})$/);if(!m)return null;
+  const dg=x=>x.replace(/[OQDTILS|!BZ]/g,c=>DIGIT_LOOK[c]);
+  const hh=+dg(m[1]),mm=m[2]?dg(m[2]):'';if(!(hh>=1&&hh<=24)||(mm&&+mm>59))return null;
+  const sf=m[3]?(/^[A]/.test(m[3])?'AM':/^[PFR]/.test(m[3])?'PM':null):'';if(sf===null)return null;
+  return hh+(mm?':'+mm:'')+sf;
+}
+function fixSide(s,loose){
+  const t=fixTime(s,loose);if(t)return t;
+  const w=s.replace(/[^A-Z0-9]/g,'');if(!w)return null;
+  if(/^CLOS/.test(w))return'CL';if(/^OPEN/.test(w))return'OP';
+  if(w.length<=3&&lev(w,'CL')<=1)return'CL';
+  if(w.length>=2&&w.length<=3&&lev(w,'OP')<=1)return'OP';
+  return null;
+}
+function cleanCell(raw){
+  const orig=(raw||'').trim();
+  let s=orig.toUpperCase().replace(/\s+/g,'').replace(/[–—−‐‑~_]/g,'-');
+  if(!s)return'';
+  if(parseShift(s)||/^(OFF|PTO|VAC|N\/A|-)$/.test(s))return s;
+  const alnum=s.replace(/[^A-Z0-9]/g,'');
+  if(alnum.length>=2&&alnum.length<=4){                                           // OFF / PTO / VAC with a letter or two wrong
+    const L=alnum.replace(/0/g,'O');
+    for(const w of OFFWORDS){const d=lev(L,w);if(d<=1||(w==='OFF'&&L.length===2&&/F/.test(L)&&d<=2))return w}
+  }
+  if(/^(OFF|PTO|VAC)[A-Z]{0,3}$/.test(alnum))return alnum.slice(0,3);            // OFF plus a speck of noise
+  if(!/\d/.test(s))return orig;
+  let parts=s.replace(/[^A-Z0-9:|!-]/g,'').split('-').filter(Boolean);
+  if(parts.length===1){const m=parts[0].match(/^([0-9TOQDILS|!BZ]{1,2}:?\d{0,2}[AP][MNHW])(.+)$/);if(m)parts=[m[1],m[2]]}   // lost dash: 7AM3PM
+  if(parts.length!==2)return orig;
+  const lo=x=>/\d/.test(x),a=fixSide(parts[0],lo(parts[1])),b=fixSide(parts[1],lo(parts[0]));if(!a||!b)return orig;
+  const c=a+'-'+b;return parseShift(c)?c:orig;
+}
+const DAYS3=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const normD=t=>t.replace(/[Oo]/g,'0').replace(/[lI|!]/g,'1').replace(/\\/g,'/');
+function dateOf(t){const m=normD(t).match(/^(\d{1,2})\/(\d{1,2})$/);if(!m)return null;const a=+m[1],b=+m[2];return a>=1&&a<=12&&b>=1&&b<=31?a+'/'+b:null}
+function dayOf(t){const u=t.toUpperCase().replace(/[^A-Z]/g,'');return u.length<3?-1:DAYS3.indexOf(u.slice(0,3))}
+const median=a=>{a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]};
+// Finds the 7 day columns from dates ("12/10") and/or weekday names ("Thursday"), even if one or the other is misread
+function findColumns(words,now){
+  const D=words.filter(o=>dateOf(o.t)),W=words.filter(o=>dayOf(o.t)>=0);
+  const seeds=D.length?D:W;
+  if(!seeds.length)throw 'Could not find the dates. Try a clearer, full-width screenshot.';
+  const groups=[];                                          // group seeds into rows
+  for(const o of seeds.slice().sort((a,b)=>a.cy-b.cy)){const g=groups.find(g=>Math.abs(g.cy-o.cy)<Math.max(o.h,10));g?(g.n++):groups.push({cy:o.cy,n:1,h:o.h})}
+  groups.sort((a,b)=>b.n-a.n||a.cy-b.cy);const row=groups[0];
+  const toks=[...D,...W].filter((o,i,a)=>a.indexOf(o)===i&&Math.abs(o.cy-row.cy)<row.h*2.2).sort((a,b)=>a.x0-b.x0);
+  const cols=[];
+  for(const o of toks){const c=cols[cols.length-1];
+    if(c&&o.x0-c.x1<row.h*2.5){c.x1=Math.max(c.x1,o.x1);c.toks.push(o)}else cols.push({x0:o.x0,x1:o.x1,toks:[o]})}
+  if(cols.length<7)throw `Found ${cols.length} of 7 dates. Try a clearer, full-width screenshot.`;
+  const heads=cols.slice(0,7).map(c=>({cx:(c.x0+c.x1)/2,cy:row.cy,h:row.h,d:(c.toks.find(o=>dateOf(o.t))||{}).t,wd:(c.toks.find(o=>dayOf(o.t)>=0)||{}).t}));
+  // work out each column's date. Columns are consecutive days, so one good date (or a weekday) fixes them all
+  const day=864e5,y=now.getFullYear(),mk=s=>{const[m,d]=dateOf(s).split('/').map(Number);return Date.UTC(y,m-1,d)};
+  const votes={};heads.forEach((h,i)=>{if(h.d){const b=mk(h.d)-i*day;votes[b]=(votes[b]||0)+1}});
+  let base=null,top=0;for(const b in votes)if(votes[b]>top){top=votes[b];base=+b}
+  const nA=heads.filter(h=>h.d).length;
+  if(base===null||(nA>2&&top<2)){
+    const i=heads.findIndex(h=>h.wd);
+    if(i<0)throw 'Could not find the dates. Try a clearer, full-width screenshot.';
+    const wd=dayOf(heads[i].wd);let diff=(wd-now.getDay()+7)%7;if(diff>3)diff-=7;
+    base=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())+diff*day-i*day;
+  }
+  heads.forEach((h,i)=>{const dt=new Date(base+i*day);h.t=(dt.getUTCMonth()+1)+'/'+dt.getUTCDate()});
+  return heads;
+}
 // Reads the whole table (every name, 7 days) from OCR words
-function parseTable(words){
+function parseTable(words,now=new Date()){
   words=words.map(o=>({...o,cx:(o.x0+o.x1)/2,cy:(o.y0+o.y1)/2,h:o.y1-o.y0}));
-  let heads=words.filter(o=>/^\d{1,2}\/\d{1,2}$/.test(o.t));
-  if(!heads.length)throw 'Could not find the dates. Try a clearer, full-width screenshot.';
-  const top=Math.min(...heads.map(o=>o.cy));
-  heads=heads.filter(o=>Math.abs(o.cy-top)<o.h*2).sort((a,b)=>a.cx-b.cx).slice(0,7);
-  if(heads.length<7)throw `Found ${heads.length} of 7 dates. Try a clearer, full-width screenshot.`;
+  const heads=findColumns(words,now),top=heads[0].cy,hh=heads[0].h;
   const gap=(heads[6].cx-heads[0].cx)/6,colL=heads[0].cx-gap/2;
+  const hMed=median(words.filter(o=>o.t.length>=3).map(o=>o.h))||hh;
   // Names start at a common left edge. Junk OCR'd from the row-number gutter (like "oe") sits further left, so drop it.
-  const xs=words.filter(o=>o.cy-top>o.h&&o.x1<colL&&/[A-Za-z]{3,}/.test(o.t)).map(o=>o.x0).sort((a,b)=>a-b),nl=xs[xs.length>>1]||0;
-  const nameW=words.filter(o=>o.cy-top>o.h&&o.x1<colL&&o.x1>=nl&&/[A-Za-z]{2,}/.test(o.t)).sort((a,b)=>a.cy-b.cy);
+  const xs=words.filter(o=>o.cy-top>hh&&o.x1<colL&&/[A-Za-z]{3,}/.test(o.t)).map(o=>o.x0).sort((a,b)=>a-b),nl=xs[xs.length>>1]||0;
+  const nameW=words.filter(o=>o.cy-top>hh&&o.x1<colL&&o.x1>=nl&&/^[A-Za-z'’.-]+$/.test(o.t)).sort((a,b)=>a.cy-b.cy);
   const rows=[];
   for(const w of nameW){const r=rows.find(r=>Math.abs(r.cy-w.cy)<Math.max(w.h*.7,10));r?r.w.push(w):rows.push({cy:w.cy,h:w.h,w:[w]})}
   const out=[];
   for(const r of rows){
+    const ws=r.w.sort((a,b)=>a.x0-b.x0);                 // pieces of one name (e.g. "Ja"+"cob") get glued back together
+    let name=ws[0].t;for(let i=1;i<ws.length;i++)name+=(ws[i].x0-ws[i-1].x1<r.h*.25?'':' ')+ws[i].t;
+    if(name.replace(/[^A-Za-z]/g,'').length<2)continue;
     const cells=heads.map(()=>[]);
-    words.filter(o=>o.cx>colL&&Math.abs(o.cy-r.cy)<Math.max(r.h*.8,14)).forEach(o=>{
+    words.filter(o=>o.cx>colL&&Math.abs(o.cy-r.cy)<Math.max(r.h*.8,hMed*.9,14)).forEach(o=>{
       let bi=0;heads.forEach((hd,i)=>{if(Math.abs(hd.cx-o.cx)<Math.abs(heads[bi].cx-o.cx))bi=i});cells[bi].push(o)});
-    if(cells.filter(c=>c.length).length<4)continue;   // real rows have most days filled; skips stray text like "Sheet1"
-    out.push({name:r.w.sort((a,b)=>a.x0-b.x0).map(o=>o.t).join(' '),cells:cells.map(c=>c.sort((a,b)=>a.x0-b.x0).map(o=>o.t).join(''))});
+    if(cells.filter(c=>c.length).length<3)continue;   // real rows have most days filled; skips stray text like "Sheet1"
+    out.push({name,cells:cells.map(c=>cleanCell(c.sort((a,b)=>a.x0-b.x0).map(o=>o.t).join('')))});
   }
   return{heads:heads.map(h=>h.t),people:out};
+}
+// Best match for the typed name (exact first, then one or two letters off for longer names)
+function findMe(people,name){
+  const n=(name||'').toLowerCase().trim();if(!n)return null;
+  const lim=n.length>3?Math.max(1,Math.floor(n.length/3)):0;let best=null,bd=99;
+  for(const p of people){const a=p.name.toLowerCase().trim(),d=a===n?0:lev(a,n);if(d<=lim&&d<bd){best=p;bd=d}}
+  return best;
+}
+// Replace a misread name with the closest name we already know (manager only)
+function snapName(name,known){
+  let best=null,bd=99,tie=false;
+  for(const k of known){const d=lev(name.toLowerCase(),k.toLowerCase());if(d<bd){bd=d;best=k;tie=false}else if(d===bd)tie=true}
+  return best&&!tie&&bd>0&&bd<=Math.max(1,Math.floor(best.length/3))?best:name;
+}
+// Image clean-up: flip dark mode to light and stretch contrast gently. A soft stretch reads far better than hard black/white.
+function enhance(p){
+  let sum=0;for(let i=0;i<p.length;i+=16)sum+=p[i]*.3+p[i+1]*.59+p[i+2]*.11;
+  const dark=sum/(p.length/16)<120;
+  for(let i=0;i<p.length;i+=4){let g=p[i]*.3+p[i+1]*.59+p[i+2]*.11;if(dark)g=255-g;
+    g=(g-60)*255/170;g=g<0?0:g>255?255:g;p[i]=p[i+1]=p[i+2]=g}
+}
+// How trustworthy is a reading? Used to decide whether to try again at a different size.
+function quality(t,want,mgr){
+  const tot=t.people.length*7;let ok=0;
+  t.people.forEach(p=>p.cells.forEach(c=>{if(c&&(parseShift(c)||/^(OFF|PTO|VAC|N\/A|-)$/.test(c.toUpperCase())))ok++}));
+  const ratio=tot?ok/tot:0,found=mgr?true:!!findMe(t.people,want);
+  return{score:ratio*100+Math.min(t.people.length,12)*2+(found?60:0),good:ratio>=.93&&t.people.length>=(mgr?3:1)&&found};
+}
+// Reads at one size; if the result looks shaky, measures the text and retries at a better size (up to 3 tries)
+async function readSchedule(ocrAt,s1,want,mgr,maxS,minS=.5){
+  let best=null,s=s1,firstErr=null;const seen=[];
+  for(let k=0;k<3;k++){
+    seen.push(s);const words=await ocrAt(s,k+1);let t=null;
+    try{t=parseTable(words)}catch(e){firstErr=firstErr||e}
+    const hMed=median(words.filter(o=>o.t.length>=3).map(o=>o.y1-o.y0))||18;
+    const q=t?quality(t,want,mgr):{score:-1,good:false};
+    if(!best||q.score>best.q.score)best={t,q};
+    if(q.good)break;
+    let f=Math.max(.6,Math.min(2.5,18/hMed));if(f>.88&&f<1.14)f=k?.8:1.3;
+    let ns=Math.max(minS,Math.min(maxS,s*f));
+    if(seen.some(x=>Math.abs(x-ns)/x<.08)){ns=Math.max(minS,Math.min(maxS,s*(k?.8:1.3)));if(seen.some(x=>Math.abs(x-ns)/x<.08))break}
+    s=ns;
+  }
+  if(!best.t)throw firstErr||'Could not read the schedule. Try a clearer screenshot.';
+  return best.t;
 }
 /*PURE-END*/
 const fmt=n=>{const h=Math.floor(n),m=Math.round((n-h)*60);return((h%12)||12)+(m?':'+String(m).padStart(2,'0'):'')+(h>=12?'PM':'AM')};
@@ -158,15 +274,10 @@ const iso=d=>{const p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p
 
 /* ---------- image prep + OCR ---------- */
 let img=null,dates=[],people=[],rows=[],cred='',lastLinks=[];
-function prep(im){
-  const sc=Math.max(1,2200/im.naturalWidth),c=document.createElement('canvas');
-  c.width=im.naturalWidth*sc;c.height=im.naturalHeight*sc;
-  const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
-  const d=x.getImageData(0,0,c.width,c.height),p=d.data;let sum=0;
-  for(let i=0;i<p.length;i+=16)sum+=p[i]*.3+p[i+1]*.59+p[i+2]*.11;
-  const dark=sum/(p.length/16)<120;
-  for(let i=0;i<p.length;i+=4){let g=p[i]*.3+p[i+1]*.59+p[i+2]*.11;if(dark)g=255-g;g=g>150?255:g<110?0:g;p[i]=p[i+1]=p[i+2]=g}
-  x.putImageData(d,0,0);return c;
+function prep(im,sc){
+  const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+  const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height);enhance(d.data);x.putImageData(d,0,0);return c;
 }
 $('drop').onclick=()=>$('file').click();
 $('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')$('file').click()};
@@ -179,21 +290,26 @@ $('scan').onclick=async()=>{
   const name=$('name').value.trim();
   if(!cred&&!name){msg('Enter your name first.',1);$('name').focus();return}
   $('scan').disabled=true;['res','review'].forEach(i=>$(i).classList.add('hide'));msg('Reading schedule…');
+  let w=null,tryNo=1;
   try{
-    const w=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')msg('Reading schedule… '+Math.round(m.progress*100)+'%')}});
+    w=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')msg('Reading schedule'+(tryNo>1?' (looking closer)':'')+'… '+Math.round(m.progress*100)+'%')}});
     await w.setParameters({tessedit_pageseg_mode:'11'});
-    const words=(await w.recognize(prep(img))).data.words.map(o=>({t:o.text.trim(),x0:o.bbox.x0,x1:o.bbox.x1,y0:o.bbox.y0,y1:o.bbox.y1})).filter(o=>o.t);
-    await w.terminate();
-    const t=parseTable(words),now=new Date();
+    try{await w.setParameters({user_defined_dpi:'300'})}catch(e){}
+    const maxS=Math.min(3.2,Math.sqrt(14e6/(img.naturalWidth*img.naturalHeight))),s1=Math.min(maxS,Math.max(1,2200/img.naturalWidth));
+    const t=await readSchedule(async(s,n)=>{tryNo=n;
+      return(await w.recognize(prep(img,s))).data.words.map(o=>({t:o.text.trim(),x0:o.bbox.x0,x1:o.bbox.x1,y0:o.bbox.y0,y1:o.bbox.y1})).filter(o=>o.t)},s1,name,!!cred,maxS);
+    const now=new Date();
     dates=t.heads.map(s=>{const [mo,da]=s.split('/').map(Number);let y=now.getFullYear(),d=new Date(y,mo-1,da);
       if(d-now>182*864e5)d=new Date(y-1,mo-1,da);else if(now-d>182*864e5)d=new Date(y+1,mo-1,da);return d});
-    if(cred){people=t.people;if(!people.length)throw 'Found the dates but no names. Try a clearer screenshot.';renderTable()}
-    else{const me=t.people.find(p=>sameName(p.name,name));
+    if(cred){people=t.people;if(!people.length)throw 'Found the dates but no names. Try a clearer screenshot.';
+      const known=lastLinks.map(l=>l.name);if(known.length)people.forEach(p=>p.name=snapName(p.name,known));renderTable()}
+    else{const me=findMe(t.people,name);
       if(!me){rows=dates.map(d=>({date:d,text:''}));renderMine();
         throw `Couldn't find "${name}". I read these names: ${t.people.map(p=>p.name).join(', ')||'none'}. Check the spelling, or type your shifts below.`}
       rows=dates.map((d,i)=>({date:d,text:me.cells[i]}));renderMine()}
     msg('');
   }catch(e){msg(String(e),1)}
+  if(w)try{await w.terminate()}catch(e){}
   $('scan').disabled=false;
 };
 
@@ -256,7 +372,7 @@ function initGoogle(tries=0){
 }
 try{const c=sessionStorage.getItem('cred');if(c)setHost(c)}catch(e){}
 initGoogle();
-(async()=>{let s='v5';
+(async()=>{let s='v6';
   if(!hasApi)s+=' · Worker address missing: set API in config.js';
   else try{const r=await fetch(API+'/');s+=(await r.text()).includes('Shift Cal')?' · server connected':' · that address is not the Shift Cal Worker (check API in config.js)'}catch(e){s+=' · server not reachable (check API in config.js)'}
   s+=hasId?' · manager sign-in on':' · manager sign-in off (add CLIENT_ID in config.js)';$('ver').textContent=s})();
