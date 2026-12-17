@@ -374,13 +374,14 @@ try{const c=sessionStorage.getItem('cred');if(c)setHost(c)}catch(e){}
 initGoogle();
 (async()=>{let s='v6';
   if(!hasApi)s+=' · Worker address missing: set API in config.js';
-  else try{const r=await fetch(API+'/');s+=(await r.text()).includes('Shift Cal')?' · server connected':' · that address is not the Shift Cal Worker (check API in config.js)'}catch(e){s+=' · server not reachable (check API in config.js)'}
+  else try{const r=await fetch(API+'/');s+=(await r.text()).includes('Shift Cal')?' · server connected':' · that address is not the Shift Cal Worker (check API in config.js)'}
+  catch(e){try{await fetch(API+'/',{mode:'no-cors'});s+=' · server reachable'}catch(e2){s+=' · server not reachable (check API in config.js)'}}
   s+=hasId?' · manager sign-in on':' · manager sign-in off (add CLIENT_ID in config.js)';$('ver').textContent=s})();
 async function hostPost(path,body){
-  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:cred,...body})});
+  let r;try{r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:cred,...body})})}catch(e){throw 'network'}
   if(r.status===401){setHost('');$('gmsg').textContent='Session ended. Sign in again.';throw 'signin'}
   if(r.status===403)throw 'notallowed';
-  if(!r.ok)throw 'server';return r.json();
+  if(!r.ok)throw 'server '+r.status;return r.json();
 }
 function renderTable(){
   const tb=$('tbl');tb.innerHTML='';
@@ -425,7 +426,7 @@ $('pub').onclick=async()=>{
   const out=people.filter(x=>x.name.trim()).map(x=>({name:x.name.trim(),shifts:x.cells.map((t,i)=>{const s=parseShift(t);return{date:iso(dates[i]),start:s?s.start:null,end:s?s.end:null}})}));
   $('pub').disabled=true;pm.textContent='Publishing…';pm.className='msg';
   try{const r=await hostPost('/host/publish',{people:out});pm.textContent='Published. Everyone’s calendar updates shortly.';showLinks(r.links,true)}
-  catch(e){pm.textContent=e==='signin'?'Session ended. Sign in again.':e==='notallowed'?'This Google account is not allowed to manage the schedule.':'Could not reach the server. Try again.';pm.className='msg err'}
+  catch(e){pm.textContent=e==='signin'?'Session ended. Sign in again.':e==='notallowed'?'This Google account is not allowed to manage the schedule.':e==='network'?'Could not connect to '+API+'. Open that address in a browser tab; it should say "Shift Cal is running".':String(e).startsWith('server')?'The Worker answered with an error ('+e+'). Check the Worker\u2019s KV binding is named CAL.':'Could not reach the server. Try again.';pm.className='msg err'}
   $('pub').disabled=false;
 };
 </script>
