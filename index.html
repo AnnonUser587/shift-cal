@@ -4,113 +4,181 @@
 <meta charset="utf-8">
 <title>Shift to Calendar</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<meta name="apple-mobile-web-app-title" content="Shifts">
+<meta name="theme-color" content="#eaf1fb" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0a1838" media="(prefers-color-scheme:dark)">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{--bg:#eef1f4;--card:#fff;--ink:#17202b;--mute:#5d6b7a;--line:#d9dfe6;--acc:#0b6b62;--acc2:#e8f3f1;--bar:#0b6b62;--warn:#a4430b;--badbg:#fdeee4}
-@media(prefers-color-scheme:dark){:root{--bg:#10161d;--card:#18212b;--ink:#eaf0f5;--mute:#93a1b0;--line:#2a3643;--acc:#4cc2b3;--acc2:#16302d;--bar:#4cc2b3;--warn:#f0a066;--badbg:#3a2418}}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:30px;line-height:1.1;margin:8px 0 6px;letter-spacing:-.02em}
-.sub{color:var(--mute);margin:0 0 20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
-label{display:block;font-weight:600;margin-bottom:8px}
-input[type=text]{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
-.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:110px;border:2px dashed var(--line);border-radius:14px;text-align:center;color:var(--mute);cursor:pointer;overflow:hidden}
-.drop img{max-width:100%;max-height:180px;display:block}
-.drop strong{color:var(--ink)}
-button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:14px;padding:15px;width:100%;background:var(--acc);color:#fff;cursor:pointer}
-@media(prefers-color-scheme:dark){button{color:#06201d}}
-button.ghost{background:var(--acc2);color:var(--acc);margin-top:10px}
-button.sm{width:auto;padding:9px 14px;font-size:15px;border-radius:10px;margin:0}
-button:disabled{opacity:.45}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.msg{color:var(--mute);font-size:14px;margin:10px 0 0;min-height:1.2em}
-.msg.err{color:var(--warn)}
-.day{display:grid;grid-template-columns:62px 1fr;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.day:first-child{border-top:0}
-.d{font-weight:700}.d small{display:block;font-weight:500;color:var(--mute)}
-.track{position:relative;height:12px;border-radius:6px;background:var(--bg);grid-column:2}
-.fill{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--bar)}
-.day input{grid-column:2;padding:8px 10px;font-size:15px;border-radius:10px}
-.hrs{grid-column:2;display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
-.tw{overflow-x:auto;margin:0 -6px 12px;padding:0 6px}
-table{border-collapse:separate;border-spacing:0 6px}
-th{font-size:12px;font-weight:600;color:var(--mute);text-align:center;padding:0 3px;white-space:nowrap}
-td{padding:0 3px}
-td input{width:84px;padding:8px 6px;font-size:13px;text-align:center;border-radius:9px}
-td.nm{position:sticky;left:0;background:var(--card);z-index:1;padding-right:6px}
-td.nm input{width:96px;text-align:left;font-weight:600;font-size:14px}
-td input.bad{background:var(--badbg);border-color:var(--warn)}
-.row{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-.who{flex:1;min-width:0}.who b{display:block}.who small{display:block;color:var(--mute);font-size:12px;overflow-wrap:anywhere}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin:-8px 0 14px}
-.bar button{padding:7px 12px;font-size:14px;width:auto;border-radius:10px;margin:0}
-.hide{display:none}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/barlow@5/files/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/barlow@5/files/barlow-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5/files/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+/* suds, night water, cobalt brush, bay light, hi-vis */
+:root{color-scheme:light;--bg:#eaf1fb;--panel:#fff;--ink:#0d1c42;--mute:#50618a;--line:#cbd8ee;--acc:#1c4fd8;--on:#fff;--bar:#b4cdfb;--cell:#dfe9f9;--vis:#ffd02e;--visink:#2b2100;--bad:#c22431;--shade:rgba(10,24,56,.45)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0a1838;--panel:#13244d;--ink:#eef4ff;--mute:#a3b4da;--line:#2b4075;--acc:#7fa8ff;--on:#071230;--bar:#3560bd;--cell:#172a58;--bad:#ff8d8d;--shade:rgba(2,6,18,.65)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;color:var(--ink);font:500 17px/1.4 Barlow,system-ui,-apple-system,sans-serif;min-height:100dvh}
+main{max-width:600px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 12px calc(120px + env(safe-area-inset-bottom))}
+.hide{display:none!important}
+h1,h2,p{margin:0}
+h1{font-size:30px;line-height:1.08;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:21px;line-height:1.2;font-weight:700}
+.mute{color:var(--mute);font-size:15px}
+.err{color:var(--bad);font-size:15px;font-weight:700}
+section{margin-top:26px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+.btn{display:block;width:100%;min-height:54px;padding:12px 16px;border-radius:12px;background:var(--acc);color:var(--on);font-weight:700;font-size:18px}
+.btn.vis{background:var(--vis);color:var(--visink)}
+.btn.alt{background:none;color:var(--acc);box-shadow:inset 0 0 0 2px var(--line)}
+.btn:disabled{opacity:.5}
+.link{color:var(--acc);font-weight:700;min-height:44px;padding:0 4px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=date]{width:100%;min-height:50px;font-size:17px;padding:10px 14px;border:2px solid var(--line);border-radius:10px;background:var(--panel)}
+label{display:block;font-weight:700;margin-bottom:6px}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-bottom:10px;font-size:15px;color:var(--mute)}
+.top span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .link{flex:none}
+
+/* choosing the photo */
+.drop{display:grid;place-items:center;align-content:center;gap:6px;width:100%;min-height:200px;padding:20px;border-radius:16px;background:var(--acc);color:var(--on);text-align:center}
+.drop b{font-size:22px;line-height:1.2}
+.drop span{font-size:16px}
+.drop svg{width:44px;height:44px;margin-bottom:4px}
+.shot{display:flex;align-items:center;gap:12px}
+.shot img{width:84px;height:63px;object-fit:cover;object-position:0 20%;border-radius:8px;flex:none;background:var(--cell)}
+.shot div{flex:1;min-width:0}
+/* reading */
+.prog{height:10px;border-radius:5px;background:var(--cell);overflow:hidden;margin:14px 0 8px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+
+/* the week: each block is a day from 7 AM (top) to 7 PM (bottom) */
+.week{display:grid;grid-template-columns:minmax(58px,74px) repeat(7,minmax(0,1fr));gap:4px 3px;margin:14px 0 6px}
+.week .hd{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(6px + env(safe-area-inset-top)) 0 5px;text-align:center;font-size:13px;line-height:1.15;color:var(--mute)}
+.week .hd b{display:block;font-size:17px;color:var(--ink)}
+.nm{min-width:0;min-height:48px;padding:0 2px 0 0;text-align:left;font-weight:700;font-size:15px;line-height:1.05;overflow:hidden;text-overflow:ellipsis}
+.nm small{display:block;font-size:12px;font-weight:500;color:var(--mute);margin-top:2px}
+.nm.check{box-shadow:inset 0 -4px 0 var(--vis)}
+.c{position:relative;min-width:0;min-height:48px;padding:0;border-radius:6px;background:var(--cell);font:600 16px/1 "Barlow Condensed",Barlow,sans-serif;overflow:hidden}
+.c i{position:absolute;left:0;right:0;background:var(--bar)}
+.c span{position:relative;white-space:nowrap}
+@media(max-width:350px){.c{font-size:14px}.nm{font-size:14px}}
+.c.off{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute);font-size:14px}
+.c.check{background:var(--vis);color:var(--visink)}
+.c.check i{display:none}
+.c.check::after{content:"?";position:absolute;right:3px;top:3px;font-size:12px}
+.c.bad{background:none;box-shadow:inset 0 0 0 2px var(--bad);color:var(--bad);font-size:20px}
+.week .ft{text-align:center;font-size:14px;color:var(--mute);padding-top:4px}
+.week .ft:first-of-type{text-align:left}
+
+/* one person's week */
+.day{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:12px;width:100%;min-height:62px;text-align:left;border-top:1px solid var(--line)}
+.day>b{font-size:17px;line-height:1.15}.day>b small{display:block;font-size:14px;font-weight:500;color:var(--mute)}
+.day .tr{position:relative;height:18px;border-radius:5px;background:var(--cell);overflow:hidden}
+.day .tr i{position:absolute;top:0;bottom:0;background:var(--bar)}
+.day .tm{font-weight:700;min-width:96px;text-align:right}
+.day.off .tm{color:var(--mute);font-weight:500}
+.day.check .tm{background:var(--vis);color:var(--visink);border-radius:6px;padding:4px 8px}
+.day.bad .tm{color:var(--bad)}
+
+.note{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--panel);font-size:15px}
+.note.vis{background:var(--vis);color:var(--visink)}
+.lrow{display:flex;align-items:center;gap:8px;min-height:60px;border-top:1px solid var(--line)}
+.lrow b{flex:1;min-width:0;overflow-wrap:anywhere}
+.lrow b small{display:block;font-weight:500;color:var(--mute);font-size:14px}
+.lrow button{min-height:44px;padding:0 14px;border-radius:10px;font-weight:700;color:var(--acc);box-shadow:inset 0 0 0 2px var(--line)}
+.lrow button.go{background:var(--acc);color:var(--on);box-shadow:none}
+
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.dock>div{max-width:576px;margin:0 auto}
+.dock p{font-size:15px;margin-bottom:8px;text-align:center}
+
+/* editing sheet */
+dialog{width:100%;max-width:600px;max-height:92dvh;margin:auto auto 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));border:0;border-radius:18px 18px 0 0;background:var(--panel);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:var(--shade)}
+@media(min-width:640px){dialog{margin:auto;border-radius:18px}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .2s ease-out}@keyframes up{from{transform:translateY(40px)}}}
+.sh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sh .link{margin:-8px -4px 0 0}
+#crop{display:block;width:100%;height:auto;margin:10px 0 6px;border-radius:8px;background:#fff}
+.sheet-in{background:var(--bg)!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{flex:1 1 auto;min-width:50px;min-height:46px;padding:0 10px;border-radius:9px;background:var(--cell);font-weight:700}
+.chips button.on{background:var(--acc);color:var(--on)}
+.g{margin-top:12px}.g>p{font-size:15px;color:var(--mute);margin-bottom:5px}
+.two{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:16px}
 </style>
 </head>
 <body>
 <main>
-<h1>Shift to Calendar</h1>
-<p class="sub" id="sub">Upload your schedule, type your name, add your shifts to Apple Calendar.</p>
-<div class="bar hide" id="hostbar"><span id="who"></span><button class="ghost" id="signout">Sign out</button></div>
+<div class="top hide" id="hostbar"><span id="who"></span><button class="link" id="signout">Sign out</button></div>
 
-<div class="card" id="nameCard">
-  <label for="name">Your name</label>
-  <input id="name" type="text" placeholder="Jack" autocomplete="given-name" autocapitalize="words">
+<div id="start">
+  <h1 id="title">Put your work shifts in your calendar</h1>
+  <div id="nameCard" style="margin-top:18px">
+    <label for="name">Your name, as it appears on the schedule</label>
+    <input id="name" type="text" autocomplete="given-name" autocapitalize="words" enterkeyhint="done">
+  </div>
+  <button class="drop" id="drop" style="margin-top:16px">
+    <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="36" height="28" rx="3"/><path d="M4 17h36M15 17v19M4 26.5h36M27.5 17v19"/></svg>
+    <b>Choose the schedule screenshot</b><span>It gets read as soon as you pick it</span>
+  </button>
 </div>
+<input id="file" type="file" accept="image/*" class="hide">
 
-<div class="card">
-  <label>Schedule screenshot</label>
-  <div class="drop" id="drop" role="button" tabindex="0"><strong>Tap to choose a screenshot</strong><span>Thursday to Wednesday</span></div>
-  <input id="file" type="file" accept="image/*" class="hide">
-  <p class="msg" id="msg"></p>
-  <button id="scan" disabled style="margin-top:8px">Read schedule</button>
+<div class="hide" id="shot">
+  <div class="shot"><img id="thumb" alt="Schedule screenshot"><div><h2 id="shotT"></h2><p class="mute" id="shotS"></p></div><button class="link" id="again">Change</button></div>
+  <div id="reading"><div class="prog" role="progressbar" aria-label="Reading the schedule" aria-valuemin="0" aria-valuemax="100" id="prog"><i></i></div><p class="mute" id="stepT"></p></div>
 </div>
+<p class="err" id="msg" role="alert" style="margin-top:12px"></p>
+<button class="btn alt hide" id="retry" style="margin-top:12px">Read it again</button>
 
-<!-- Everyone: my own shifts -->
-<div class="card hide" id="res">
-  <label>Check your shifts</label>
-  <div id="days"></div>
-  <button id="add">Add to Apple Calendar</button>
-  <button id="dl" class="ghost">Save .ics file</button>
-  <p class="msg">Fix anything that looks wrong. Use OP / CL, or times like 7AM-3PM. Leave blank for days off.</p>
-</div>
-
-<!-- Manager (signed in with Google): the whole crew -->
-<div class="card hide" id="review">
-  <label>Check the crew’s shifts</label>
-  <div class="tw"><table id="tbl"></table></div>
-  <button id="pub">Publish to everyone</button>
-  <p class="msg" id="pmsg">Use OP / CL or times like 7AM-3PM. Blank = off. Red cells need fixing.</p>
-</div>
-<div class="card hide" id="links">
-  <label>Calendar links</label>
-  <p class="msg" style="margin:0 0 6px">Each link never changes. Send it once and it keeps updating every time you publish.</p>
+<section class="hide" id="links">
+  <h2>Calendar links</h2>
+  <p class="mute" style="margin:4px 0 10px">Send each person their link once. It updates every time you publish.</p>
   <div id="list"></div>
-  <button id="copyall" class="ghost">Copy all links</button>
+  <button id="copyall" class="btn alt" style="margin-top:12px">Copy all links</button>
+</section>
+
+<div class="hide" id="review" style="margin-top:14px">
+  <div id="notes"></div>
+  <div id="grid"></div>
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap"><button class="link" id="addP">Add a person</button><button class="link" id="fixD">Change the dates</button><button class="link hide" id="dl">Save .ics file</button></div>
 </div>
 
-<!-- Sign in -->
-<div class="card" id="mgr">
-  <label>Manager?</label>
-  <p class="msg" style="margin:0 0 12px">Sign in with Google to upload the schedule once and keep everyone’s calendar updated.</p>
-  <div id="gbtn"></div>
-  <p class="msg" id="gmsg"></p>
-</div>
-<p class="msg" id="ver" style="text-align:center;margin-top:20px"></p>
+<section id="mgr">
+  <h2 id="mgrT">Do you make the schedule?</h2>
+  <p class="mute" id="gmsg" style="margin:4px 0 12px">Sign in to upload it once and update everyone’s calendar.</p>
+  <div id="gbtn" style="min-height:44px"></div>
+</section>
+<p class="mute" id="ver" style="text-align:center;margin-top:32px;font-size:14px"></p>
 </main>
+
+<div class="dock hide" id="dock"><div><p id="dockT" role="status"></p><button class="btn" id="main"></button></div></div>
+
+<dialog id="sheet" aria-labelledby="shT">
+  <div class="sh"><div><h2 id="shT"></h2><p class="mute" id="shS"></p></div><button class="link" id="shX">Close</button></div>
+  <canvas id="crop" role="img" aria-label="This part of the screenshot"></canvas>
+  <div id="edShift">
+    <div class="g"><p>Starts</p><div class="chips" id="cA"></div></div>
+    <div class="g"><p>Ends</p><div class="chips" id="cB"></div></div>
+    <div class="g"><p>Or</p><div class="chips" id="cO"></div></div>
+    <div class="g"><label for="shI">Shift</label><input type="text" id="shI" class="sheet-in" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
+  </div>
+  <div id="edName" class="g"><label for="shN">Name</label><input type="text" id="shN" class="sheet-in" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><div class="chips" id="cN" style="margin-top:8px"></div></div>
+  <div id="edDate" class="g"><label for="shD">First day on the schedule</label><input type="date" id="shD" class="sheet-in"></div>
+  <p class="err" id="shE" style="margin-top:8px"></p>
+  <div class="two" id="shB"><button class="btn alt" id="shL"></button><button class="btn" id="shR"></button></div>
+</dialog>
 
 <script>
 const CFG=window.SHIFTCAL||{};                    // your two settings live in config.js
 const API=(CFG.API||'').replace(/\/+$/,''),CLIENT_ID=CFG.CLIENT_ID||'';
 const hasApi=/^https:\/\/.+/.test(API),hasId=!!CLIENT_ID&&!CLIENT_ID.startsWith('PASTE_');
 const $=id=>document.getElementById(id);
-const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')};
 
 /*PURE-START*/
 function parseShift(raw){
@@ -202,6 +270,7 @@ function findColumns(words,now){
 // Reads the whole table (every name, 7 days) from OCR words
 function parseTable(words,now=new Date()){
   words=words.map(o=>({...o,cx:(o.x0+o.x1)/2,cy:(o.y0+o.y1)/2,h:o.y1-o.y0}));
+  const slope=skewOf(words);if(slope)words.forEach(o=>o.cy-=slope*o.cx);
   const heads=findColumns(words,now),top=heads[0].cy,hh=heads[0].h;
   const gap=(heads[6].cx-heads[0].cx)/6,colL=heads[0].cx-gap/2;
   const hMed=median(words.filter(o=>o.t.length>=3).map(o=>o.h))||hh;
@@ -219,9 +288,10 @@ function parseTable(words,now=new Date()){
     words.filter(o=>o.cx>colL&&Math.abs(o.cy-r.cy)<Math.max(r.h*.8,hMed*.9,14)).forEach(o=>{
       let bi=0;heads.forEach((hd,i)=>{if(Math.abs(hd.cx-o.cx)<Math.abs(heads[bi].cx-o.cx))bi=i});cells[bi].push(o)});
     if(cells.filter(c=>c.length).length<3)continue;   // real rows have most days filled; skips stray text like "Sheet1"
-    out.push({name,cells:cells.map(c=>cleanCell(c.sort((a,b)=>a.x0-b.x0).map(o=>o.t).join('')))});
+    out.push({name,cy:r.cy,x0:ws[0].x0,cells:cells.map(c=>cleanCell(c.sort((a,b)=>a.x0-b.x0).map(o=>o.t).join('')))});
   }
-  return{heads:heads.map(h=>h.t),people:out};
+  return{heads:heads.map(h=>h.t),wds:heads.map(h=>h.wd?dayOf(h.wd):-1),people:out,
+    geo:{cx:heads.map(h=>h.cx),top,gap,colL,nl,h:hMed,slope}};
 }
 // Best match for the typed name (exact first, then one or two letters off for longer names)
 function findMe(people,name){
@@ -258,7 +328,7 @@ async function readSchedule(ocrAt,s1,want,mgr,maxS,minS=.5){
     try{t=parseTable(words)}catch(e){firstErr=firstErr||e}
     const hMed=median(words.filter(o=>o.t.length>=3).map(o=>o.y1-o.y0))||18;
     const q=t?quality(t,want,mgr):{score:-1,good:false};
-    if(!best||q.score>best.q.score)best={t,q};
+    if(!best||q.score>best.q.score)best={t,q,s};
     if(q.good)break;
     let f=Math.max(.6,Math.min(2.5,18/hMed));if(f>.88&&f<1.14)f=k?.8:1.3;
     let ns=Math.max(minS,Math.min(maxS,s*f));
@@ -266,169 +336,475 @@ async function readSchedule(ocrAt,s1,want,mgr,maxS,minS=.5){
     s=ns;
   }
   if(!best.t)throw firstErr||'Could not read the schedule. Try a clearer screenshot.';
-  return best.t;
+  return best;
 }
-/*PURE-END*/
-const fmt=n=>{const h=Math.floor(n),m=Math.round((n-h)*60);return((h%12)||12)+(m?':'+String(m).padStart(2,'0'):'')+(h>=12?'PM':'AM')};
-const iso=d=>{const p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 
-/* ---------- image prep + OCR ---------- */
-let img=null,dates=[],people=[],rows=[],cred='',lastLinks=[];
-function prep(im,sc){
+/* ---- Checking: several independent readings vote on every shift ---- */
+const isOff=t=>/^(OFF|PTO|VAC|N\/A|-)$/.test((t||'').trim().toUpperCase());
+const isValid=t=>isOff(t)||!!parseShift(t);
+const oddHours=t=>{const s=parseShift(t);return!!s&&(s.start<5||s.end-s.start>13)};
+// reads = what each pass saw. look = what the pixels most resemble elsewhere on the same sheet ({t,own,other} or null)
+function decide(reads,look){
+  const tally={};for(const r of reads)if(r&&isValid(r))tally[r]=(tally[r]||0)+1;
+  const rank=Object.entries(tally).sort((a,b)=>b[1]-a[1]);
+  if(!rank.length)return{t:reads.find(Boolean)||'',state:'bad',votes:0};
+  const[t,votes]=rank[0],second=rank[1]?rank[1][1]:0;
+  const clash=!!look&&look.t!==t&&(votes<5||look.other>.975);                         // looks like a different shift than it was read as
+  const sure=votes>=3&&votes-second>=2&&!clash&&!oddHours(t);
+  return{t,votes,state:sure?'ok':'check'};
+}
+// Same font, same sheet: two cells with the same text have near-identical pixels. Catches a 1 read as a 3 that every pass got wrong.
+function likeness(a,b){
+  if(!a||!b||Math.abs(a.ar-b.ar)/Math.max(a.ar,b.ar)>.09)return 0;
+  let s=0;for(let i=0;i<a.v.length;i++)s+=a.v[i]*b.v[i];return s;
+}
+function lookAlike(i,prints,labels){
+  if(!prints[i])return null;
+  let own=0,other=0,t='';
+  for(let j=0;j<prints.length;j++){if(j===i||!prints[j]||!labels[j])continue;
+    const k=likeness(prints[i],prints[j]);
+    if(labels[j]===labels[i])own=Math.max(own,k);else if(k>other){other=k;t=labels[j]}}
+  return other>.9&&other-own>.02?{t,own,other}:{t:labels[i],own,other};
+}
+// Most common name; ties go to the reading made from the zoomed-in crop (last)
+function voteName(names){
+  const c={};names=names.filter(Boolean);names.forEach((n,i)=>{const k=n.toLowerCase();c[k]=c[k]||{n,k:0,i};c[k].k++;c[k].i=i});
+  const r=Object.values(c).sort((a,b)=>b.k-a.k||b.i-a.i)[0];
+  return r?{name:r.n,sure:r.k>=2&&r.k===names.length||r.k>=3}:{name:'',sure:false};
+}
+// Tilt of the header row, measured between dates that sit far apart
+function skewOf(words){
+  const d=words.filter(o=>dateOf(o.t)||dayOf(o.t)>=0),s=[];
+  for(const a of d)for(const b of d)if(b.cx-a.cx>25*a.h){const k=(b.cy-a.cy)/(b.cx-a.cx);if(Math.abs(k)<.07)s.push(k)}
+  if(s.length<3)return 0;const m=median(s);return Math.abs(m)<.0008?0:m;
+}
+// Extra slips that only show up when one cell is read alone
+const tidyZoom=t=>cleanCell(t.replace(/[\s|]+$/,'').replace(/^T(?=AM)/i,'7').replace(/([AP]M)\s*[.·:]?\s*(?=[A-Z0-9])/i,'$1-').replace(/--/,'-'));
+/*PURE-END*/
+
+/* ---------- reading the screenshot ----------
+   Pass 1  whole sheet at the best size (retries at other sizes if shaky)
+   Pass 2  whole sheet again, different size and contrast
+   Pass 3  every shift cut out and read on its own, enlarged
+   Pass 4+5 only where the first three disagree: two more sizes and contrasts
+   Last    compare the pixels of each shift with every other shift on the sheet          */
+function sheetCanvas(im,sc,harder){
   const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
   const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);
-  const d=x.getImageData(0,0,c.width,c.height);enhance(d.data);x.putImageData(d,0,0);return c;
+  const d=x.getImageData(0,0,c.width,c.height),p=d.data;enhance(p);
+  if(harder)for(let i=0;i<p.length;i+=4){const g=p[i],v=g<128?g*g/128:g;p[i]=p[i+1]=p[i+2]=v}
+  x.putImageData(d,0,0);return c;
 }
-$('drop').onclick=()=>$('file').click();
-$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')$('file').click()};
-$('file').onchange=e=>{
-  const f=e.target.files[0];if(!f)return;
-  img=new Image();img.onload=()=>{$('scan').disabled=false;msg('')};img.src=URL.createObjectURL(f);
-  $('drop').innerHTML='';$('drop').appendChild(img);
-};
-$('scan').onclick=async()=>{
-  const name=$('name').value.trim();
-  if(!cred&&!name){msg('Enter your name first.',1);$('name').focus();return}
-  $('scan').disabled=true;['res','review'].forEach(i=>$(i).classList.add('hide'));msg('Reading schedule…');
-  let w=null,tryNo=1;
+// Greyscale copy of the original, used to find the ink inside one cell
+function greyOf(im){
+  const w=im.naturalWidth,h=im.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  const p=x.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);
+  for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=p[i]*.3+p[i+1]*.59+p[i+2]*.11;
+  c.width=c.height=0;return{g,w,h};
+}
+function inkIn(G,x0,y0,x1,y1){
+  x0=Math.max(0,Math.round(x0));y0=Math.max(0,Math.round(y0));x1=Math.min(G.w,Math.round(x1));y1=Math.min(G.h,Math.round(y1));
+  const W=x1-x0,H=y1-y0;if(W<6||H<6)return null;
+  const hist=new Uint32Array(256);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)hist[G.g[y*G.w+x]]++;
+  let bg=0,n=0;for(;bg<255;bg++){n+=hist[bg];if(n>=W*H/2)break}
+  let lo=255,hi=0;for(let v=0;v<256;v++)if(hist[v]){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  const inv=hi-bg>bg-lo,con=inv?hi-bg:bg-lo;if(con<55)return null;                   // nothing written here
+  const on=(x,y)=>{const v=G.g[y*G.w+x];return(inv?v-bg:bg-v)>con*.4};
+  const cols=[],rowsN=[];for(let x=0;x<W;x++){let k=0;for(let y=0;y<H;y++)k+=on(x0+x,y0+y);cols.push(k)}
+  for(let y=0;y<H;y++){let k=0;for(let x=0;x<W;x++)k+=on(x0+x,y0+y);rowsN.push(k)}
+  const cOK=k=>k>0&&k<H*.97,rOK=k=>k>0&&k<W*.9;                                      // ignore cell borders
+  const a=cols.findIndex(cOK),b=cols.findLastIndex?cols.findLastIndex(cOK):W-1-cols.slice().reverse().findIndex(cOK);
+  const c=rowsN.findIndex(rOK),d=rowsN.findLastIndex?rowsN.findLastIndex(rOK):H-1-rowsN.slice().reverse().findIndex(rOK);
+  if(a<0||c<0||b-a<3||d-c<3)return null;
+  return{x0:x0+a,y0:y0+c,x1:x0+b+1,y1:y0+d+1,bg,con,inv};
+}
+// One cell, enlarged to a given letter height on clean white
+function cellCanvas(im,k,size,mode){
+  const sc=size/(k.y1-k.y0),m=2,w=Math.ceil((k.x1-k.x0+m*2)*sc),h=Math.ceil((k.y1-k.y0+m*2)*sc),pad=Math.round(size*.45);
+  const c=document.createElement('canvas');c.width=w+pad*2;c.height=h+pad*2;
+  const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  x.imageSmoothingQuality='high';x.drawImage(im,k.x0-m,k.y0-m,k.x1-k.x0+m*2,k.y1-k.y0+m*2,pad,pad,w,h);
+  const d=x.getImageData(pad,pad,w,h),p=d.data;
+  for(let i=0;i<p.length;i+=4){const g=p[i]*.3+p[i+1]*.59+p[i+2]*.11;
+    let v=(k.inv?g-k.bg:k.bg-g)/k.con;v=v<.12?0:v;                                   // 0 = paper, 1 = ink
+    if(mode==='bold')v=Math.min(1,v*1.5);else if(mode==='thin')v=v*v;
+    p[i]=p[i+1]=p[i+2]=255*(1-Math.min(1,v));p[i+3]=255}
+  x.putImageData(d,pad,pad);return c;
+}
+function printOf(im,k){
+  const W=72,H=20,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});
+  x.imageSmoothingQuality='high';x.drawImage(im,k.x0,k.y0,k.x1-k.x0,k.y1-k.y0,0,0,W,H);
+  const p=x.getImageData(0,0,W,H).data,v=new Float32Array(W*H);let s=0,q=0;
+  for(let i=0;i<v.length;i++){v[i]=(p[i*4]*.3+p[i*4+1]*.59+p[i*4+2]*.11)*(k.inv?1:-1);s+=v[i]}
+  s/=v.length;for(let i=0;i<v.length;i++){v[i]-=s;q+=v[i]*v[i]}q=Math.sqrt(q)||1;
+  for(let i=0;i<v.length;i++)v[i]/=q;return{v,ar:(k.x1-k.x0)/(k.y1-k.y0)};
+}
+async function scanSheet(im,{want,mgr,known,step}){
+  const W=im.naturalWidth,H=im.naturalHeight,ws=[];
   try{
-    w=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')msg('Reading schedule'+(tryNo>1?' (looking closer)':'')+'… '+Math.round(m.progress*100)+'%')}});
-    await w.setParameters({tessedit_pageseg_mode:'11'});
-    try{await w.setParameters({user_defined_dpi:'300'})}catch(e){}
-    const maxS=Math.min(3.2,Math.sqrt(14e6/(img.naturalWidth*img.naturalHeight))),s1=Math.min(maxS,Math.max(1,2200/img.naturalWidth));
-    const t=await readSchedule(async(s,n)=>{tryNo=n;
-      return(await w.recognize(prep(img,s))).data.words.map(o=>({t:o.text.trim(),x0:o.bbox.x0,x1:o.bbox.x1,y0:o.bbox.y0,y1:o.bbox.y1})).filter(o=>o.t)},s1,name,!!cred,maxS);
-    const now=new Date();
-    dates=t.heads.map(s=>{const [mo,da]=s.split('/').map(Number);let y=now.getFullYear(),d=new Date(y,mo-1,da);
-      if(d-now>182*864e5)d=new Date(y-1,mo-1,da);else if(now-d>182*864e5)d=new Date(y+1,mo-1,da);return d});
-    if(cred){people=t.people;if(!people.length)throw 'Found the dates but no names. Try a clearer screenshot.';
-      const known=lastLinks.map(l=>l.name);if(known.length)people.forEach(p=>p.name=snapName(p.name,known));renderTable()}
-    else{const me=findMe(t.people,name);
-      if(!me){rows=dates.map(d=>({date:d,text:''}));renderMine();
-        throw `Couldn't find "${name}". I read these names: ${t.people.map(p=>p.name).join(', ')||'none'}. Check the spelling, or type your shifts below.`}
-      rows=dates.map((d,i)=>({date:d,text:me.cells[i]}));renderMine()}
-    msg('');
-  }catch(e){msg(String(e),1)}
-  if(w)try{await w.terminate()}catch(e){}
-  $('scan').disabled=false;
-};
+    step('Getting ready',.02);
+    const make=async()=>{const w=await Tesseract.createWorker('eng',1);ws.push(w);return w};
+    const two=(navigator.hardwareConcurrency||2)>=4;
+    await Promise.all(two?[make(),make()]:[make()]);
+    const set=async o=>{for(const w of ws)await w.setParameters(o)};
+    await set({tessedit_pageseg_mode:'11',user_defined_dpi:'300'});
+    const maxS=Math.min(3.2,Math.sqrt(14e6/(W*H))),s1=Math.min(maxS,Math.max(1,2200/W));
+    const wordsAt=(w,harder)=>async s=>{const c=sheetCanvas(im,s,harder);const r=(await w.recognize(c)).data.words;c.width=c.height=0;
+      return r.map(o=>({t:o.text.trim(),x0:o.bbox.x0,x1:o.bbox.x1,y0:o.bbox.y0,y1:o.bbox.y1})).filter(o=>o.t)};
+    // passes 1 and 2: the whole sheet
+    step('Pass 1: reading the whole sheet',.08);
+    let one=null,err=null;try{one=await readSchedule(wordsAt(ws[0]),s1,want,mgr,maxS)}catch(e){err=e}
+    step('Pass 2: reading it again at another size',.34);
+    const base=one?one.s:s1;let s2=base*1.22;if(s2>maxS)s2=base*.82;
+    let two2=null;try{two2={t:parseTable(await wordsAt(ws[ws.length-1],true)(s2)),s:s2};two2.q=quality(two2.t,want,mgr)}catch(e){err=err||e}
+    const full=[one,two2].filter(Boolean);
+    if(!full.length)throw err||'Could not read the schedule. Try a clearer screenshot.';
+    full.forEach(f=>{const k=1/f.s,g=f.t.geo;f.g={cx:g.cx.map(v=>v*k),top:g.top*k,gap:g.gap*k,colL:g.colL*k,nl:g.nl*k,h:g.h*k,slope:g.slope};
+      f.rows=f.t.people.map(p=>({...p,cy:p.cy*k,x0:p.x0*k}))});
+    const main=full.slice().sort((a,b)=>b.q.score-a.q.score)[0],g=main.g,warn=[];
+    if(full.length>1&&full[0].t.heads.join()!==full[1].t.heads.join())warn.push('dates');
+    // line the two readings up row by row
+    const G=greyOf(im),near=Math.max(g.h*.9,6),list=[];
+    for(const f of [main,...full.filter(f=>f!==main)])f.rows.forEach(r=>{let e=list.find(e=>Math.abs(e.cy-r.cy)<near);
+      if(!e)list.push(e={cy:r.cy,x0:r.x0,seen:[]});e.seen.push(r)});
+    list.sort((a,b)=>a.cy-b.cy);
+    if(!list.length)throw 'Found the dates but no names. Try a clearer screenshot.';
+    g.nl=Math.min(g.nl,...list.map(r=>r.x0).filter(x=>x>g.nl-g.h*2.2));              // names are centred, so long ones start further left
+    const boxOf=(cy,i)=>{const x0=i<0?Math.max(0,g.nl-g.h*.35):g.cx[i]-g.gap*.47,x1=i<0?g.colL:g.cx[i]+g.gap*.47,y=cy+g.slope*(x0+x1)/2;   // follows a tilted photo
+      return[x0,y-g.h*.95,x1,y+g.h*.95]};
+    // anyone both passes skipped? Look for written cells where a row should be
+    if(mgr&&list.length>2){
+      const pitch=median(list.slice(1).map((r,i)=>r.cy-list[i].cy)),extra=[];
+      const probe=cy=>{if(cy<g.top+pitch*.6||cy>H-g.h||list.some(r=>Math.abs(r.cy-cy)<pitch*.5))return false;
+        const n=g.cx.filter((_,i)=>inkIn(G,...boxOf(cy,i))).length;if(n>=4&&inkIn(G,...boxOf(cy,-1))){extra.push({cy,x0:g.nl,seen:[]});return true}return false};
+      list.slice(1).forEach((r,i)=>{const a=list[i].cy,n=Math.round((r.cy-a)/pitch);for(let k=1;k<n;k++)probe(a+(r.cy-a)*k/n)});
+      for(let cy=list[0].cy-pitch;probe(cy);cy-=pitch);
+      for(let cy=list[list.length-1].cy+pitch;probe(cy);cy+=pitch);
+      list.push(...extra);list.sort((a,b)=>a.cy-b.cy);
+    }
+    let folk=list.map(r=>({cy:r.cy,seen:r.seen,cells:g.cx.map((_,i)=>{const b=boxOf(r.cy,i),k=inkIn(G,...b);
+      return{box:b,ink:k,reads:r.seen.map(s=>s.cells[i])}}),nbox:boxOf(r.cy,-1)}));
+    folk.forEach(p=>{p.nink=inkIn(G,...p.nbox);p.name=voteName(p.seen.map(s=>s.name)).name});
+    const everyone=folk;
+    if(!mgr){const me=findMe(folk,want);
+      if(!me)throw{missing:folk.map(p=>p.name),heads:main.t.heads};
+      folk=[me]}
+    // pass 3: each shift (and each name) on its own
+    await set({tessedit_pageseg_mode:'7'});
+    const readAll=async(jobs,label,from,to)=>{let next=0,done=0;
+      await Promise.all(ws.map(async w=>{while(next<jobs.length){const j=jobs[next++];
+        const c=cellCanvas(im,j.k,j.size,j.mode);j.done((await w.recognize(c)).data.text.trim());c.width=c.height=0;
+        step(label,from+(to-from)*++done/jobs.length)}}))};
+    const cells=folk.flatMap(p=>p.cells);
+    const job=(c,size,mode)=>({k:c.ink,size,mode,done:t=>c.reads.push(tidyZoom(t))});
+    await readAll([...cells.filter(c=>c.ink).map(c=>job(c,34,'')),
+      ...folk.filter(p=>p.nink).map(p=>({k:p.nink,size:34,mode:'',done:t=>{p.zoom=t.replace(/[^A-Za-z'’. -]/g,'').trim()}}))],'Pass 3: checking every shift up close',.52,.86);
+    const agree=c=>c.reads.length>=3&&c.reads.every(r=>r===c.reads[0]&&isValid(r));
+    // passes 4 and 5: only the ones that did not match three times
+    const allCells=everyone.flatMap(p=>p.cells),prints=allCells.map(c=>c.ink?printOf(im,c.ink):null);
+    const lead=c=>{const d=decide(c.reads,null);return d.state==='bad'?'':d.t};
+    let labels=allCells.map(lead);
+    const looks=()=>allCells.forEach((c,i)=>c.look=c.ink?lookAlike(i,prints,labels):null);
+    looks();
+    const doubt=cells.filter(c=>c.ink&&(!agree(c)||c.look&&c.look.t!==lead(c)));
+    if(doubt.length){
+      await readAll([...doubt.map(c=>job(c,46,'thin')),...doubt.map(c=>job(c,26,'bold'))],'Pass 4 and 5: settling '+doubt.length+' unclear '+(doubt.length>1?'shifts':'shift'),.86,.98);
+      labels=allCells.map(lead);looks();
+    }
+    if(mgr)folk=folk.filter(p=>p.cells.some(c=>c.reads.some(r=>r&&isValid(r))));          // a stray header line is not a person
+    if(g.h<7)warn.push('small');
+    const people=folk.map(p=>{
+      const names=p.seen.map(s=>s.name);if(p.zoom)names.push(p.zoom);
+      let v=voteName(names);const kn=snapName(v.name,known||[]);if(kn!==v.name||(known||[]).includes(kn))v={name:kn,sure:true};
+      return{name:v.name,nameSure:v.sure,nbox:p.nbox,cells:p.cells.map(c=>{
+        if(!c.ink&&!c.reads.some(Boolean))return{t:'',state:'ok',reads:[],box:c.box};
+        // the picture match counts as one more vote when it is strong
+        const strong=c.look&&c.look.own>.95&&c.look.t===lead(c),d=decide(strong?[...c.reads,lead(c)]:c.reads,c.look);
+        return{t:d.t,state:d.state,reads:c.reads,look:c.look,box:c.box}})}});
+    step('Done',1);
+    return{heads:main.t.heads,wds:main.t.wds,people,warn,redo:doubt.length};
+  }finally{for(const w of ws)try{await w.terminate()}catch(e){}}
+}
 
-/* ---------- everyone: my shifts -> Apple Calendar ---------- */
-function renderMine(){
-  $('days').innerHTML='';
-  rows.forEach(r=>{
-    const el=document.createElement('div');el.className='day';
-    el.innerHTML=`<div class="d">${r.date.toLocaleDateString('en-US',{weekday:'short'})}<small>${r.date.getMonth()+1}/${r.date.getDate()}</small></div>
-    <div class="track"><div class="fill"></div></div><input type="text" autocapitalize="characters"><div class="hrs"><span>7AM</span><span>7PM</span></div>`;
-    const inp=el.querySelector('input'),fill=el.querySelector('.fill');inp.value=r.text;inp.setAttribute('aria-label','Shift for '+r.date.toDateString());
-    const upd=()=>{r.text=inp.value;const s=parseShift(r.text);
-      if(s){const a=Math.max(7,s.start),b=Math.min(19,s.end);fill.style.left=(a-7)/12*100+'%';fill.style.width=(b-a)/12*100+'%';fill.style.display=''}else fill.style.display='none'};
-    inp.oninput=upd;upd();$('days').appendChild(el);
-  });
-  $('res').classList.remove('hide');$('res').scrollIntoView({behavior:'smooth'});
+
+/* ---------- state ---------- */
+const VERSION='v7';
+let img=null,dates=[],people=[],cred='',lastLinks=[],newTokens=new Set(),firstLinks=false,busy=false,published=false,warnings=[],stats=null;
+const show=(id,on)=>$(id).classList.toggle('hide',!on);
+const msg=t=>{$('msg').textContent=t||''};
+const store={get(k,s=localStorage){try{return s.getItem(k)}catch(e){return null}},set(k,v,s=localStorage){try{v==null?s.removeItem(k):s.setItem(k,v)}catch(e){}}};
+const fmt=n=>{const h=Math.floor(n),m=Math.round((n-h)*60);return((h%12)||12)+(m?':'+String(m).padStart(2,'0'):'')+(h>=12&&h<24?'PM':'AM')};
+const iso=d=>{const p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const wd=(d,l='short')=>d.toLocaleDateString('en-US',{weekday:l});
+const md=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const stateOf=c=>isBad(c.t)?'bad':c.state==='ok'||c.done?(c.t&&!parseShift(c.t)||!c.t?'off':'ok'):'check';
+const nameState=p=>!p.name.trim()?'bad':p.nameSure?'ok':'check';
+function todo(){                                         // everything a person still has to look at, in reading order
+  const l=[];people.forEach((p,r)=>{if(nameState(p)!=='ok')l.push({r,c:-1});p.cells.forEach((c,i)=>{if(['bad','check'].includes(stateOf(c)))l.push({r,c:i})})});return l;
 }
-$('add').onclick=async()=>{
-  const shifts=rows.map(r=>{const s=parseShift(r.text);return{date:iso(r.date),start:s?s.start:null,end:s?s.end:null}});
-  $('add').disabled=true;
-  try{
-    let tok=null;try{tok=localStorage.getItem('cal-token')}catch(e){}
-    const res=await fetch(API+'/shifts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,shifts})});
-    if(!res.ok)throw 0;
-    const {token}=await res.json();
-    try{localStorage.setItem('cal-token',token)}catch(e){}
-    location.href='webcal://'+API.replace('https://','')+'/cal/'+token+'.ics';
-  }catch(e){msg('Could not reach the server. Use "Save .ics file" instead.',1)}
-  $('add').disabled=false;
+// "11AM-CL" as it fits in a phone-width column: 11–CL
+const brief=t=>(t||'').toUpperCase().replace(/(\d)(AM|PM)/g,'$1').replace('-','–');
+const longT=t=>{const s=parseShift(t);if(!s)return !t||/^-$/.test(t)?'Off':isOff(t)?(t.toUpperCase()==='OFF'?'Off':t.toUpperCase()):t;return t.toUpperCase().replace('-','–')};
+
+/* ---------- choosing and reading ---------- */
+const pick=()=>{if(busy)return;
+  if(!cred&&!$('name').value.trim()){msg('Type your name first, so your shifts can be found.');$('name').focus();return}
+  $('file').click()};
+$('drop').onclick=pick;$('again').onclick=pick;
+$('name').value=store.get('my-name')||'';
+$('name').onchange=()=>msg('');
+$('file').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const im=new Image(),src=URL.createObjectURL(f);
+  im.onload=()=>{if(img)URL.revokeObjectURL(img.src);img=im;$('thumb').src=src;read()};
+  im.onerror=()=>{URL.revokeObjectURL(src);msg('That file could not be opened as a picture. Choose a screenshot or photo.')};im.src=src;
 };
+$('retry').onclick=()=>read();
+function step(t,f){$('stepT').textContent=t;$('prog').firstChild.style.width=Math.round(f*100)+'%';$('prog').setAttribute('aria-valuenow',Math.round(f*100))}
+async function read(){
+  if(busy||!img)return;busy=true;people=[];published=false;msg('');$('main').disabled=false;
+  const mgr=!!cred,want=$('name').value.trim();if(!mgr)store.set('my-name',want);
+  $('shotT').textContent='Reading the schedule';$('shotS').textContent='Each shift is read at least 3 times';
+  view();window.scrollTo({top:0});
+  try{
+    if(!window.Tesseract)throw 'The text reader did not load. Check your connection and reload the page.';
+    const r=await scanSheet(img,{want,mgr,known:mgr?lastLinks.map(l=>l.name):[],step});
+    setDates(r.heads);people=r.people;
+    warnings=[];
+    const seen=r.wds.map((w,i)=>w>=0&&w!==dates[i].getDay()).filter(Boolean).length;
+    if(seen>=2||r.warn.includes('dates'))warnings.push('The dates may be wrong. Check them against your screenshot.');
+    if(r.warn.includes('small'))warnings.push('This picture is small, so expect more to check. The original screenshot reads best.');
+    if(mgr){const gone=lastLinks.filter(l=>!people.some(p=>p.name.trim().toLowerCase()===l.name.toLowerCase())).map(l=>l.name);
+      if(gone.length)warnings.push('Not on this schedule: '+gone.join(', ')+'. Their calendars stay as they are.')}
+    else people[0].nameSure=true;
+    stats={cells:people.length*7,redo:r.redo};
+  }catch(e){
+    if(e&&e.missing){msg(`No “${want}” on this schedule. Names found: ${e.missing.join(', ')||'none'}.`);show('start',true)}
+    else{if(typeof e!=='string')console.error(e);msg(typeof e==='string'?e:'The reader stopped partway. Try again, and close other tabs if it keeps happening.')}
+  }
+  busy=false;view();
+}
+function setDates(heads){const now=new Date();
+  dates=heads.map(s=>{const[mo,da]=s.split('/').map(Number);let y=now.getFullYear(),d=new Date(y,mo-1,da);
+    if(d-now>182*864e5)d=new Date(y-1,mo-1,da);else if(now-d>182*864e5)d=new Date(y+1,mo-1,da);return d})}
+
+/* ---------- drawing the page ---------- */
+function view(){
+  const mgr=!!cred,has=people.length>0;
+  show('hostbar',mgr);show('start',!busy&&!has);show('nameCard',!mgr);
+  $('title').textContent=mgr?'Upload this week’s schedule':'Put your work shifts in your calendar';
+  show('shot',busy||has);show('reading',busy);show('again',!busy);
+  show('retry',!busy&&!has&&!!img);
+  show('review',has&&!busy);show('addP',managing());show('dl',!managing());
+  if(published&&!newTokens.size&&!firstLinks)$('review').after($('links'));else $('review').before($('links'));
+  show('links',mgr&&!busy&&lastLinks.length>0&&(published||!has));
+  show('mgr',!mgr&&!busy&&(!has||needSign));
+  if(has){
+    $('shotT').textContent=`${md(dates[0])} to ${md(dates[6])}`;
+    if(stats)$('shotS').textContent=stats.redo?'Every shift read 3 to 5 times':'Every shift read 3 times';
+    drawGrid();
+  }
+  dock();
+}
+function drawGrid(){
+  const n=$('notes');n.innerHTML='';warnings.forEach(t=>{const d=document.createElement('p');d.className='note'+(/dates/.test(t)?' vis':'');d.textContent=t;n.appendChild(d)});
+  const box=$('grid');box.innerHTML='';
+  const el=(tag,cls,txt,to)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;to.appendChild(e);return e};
+  if(!managing()){
+    people[0].cells.forEach((c,i)=>{
+      const b=el('button','day '+stateOf(c),null,box),d=el('b','',wd(dates[i]),b);el('small','',md(dates[i]),d);
+      const tr=el('div','tr',null,b),s=parseShift(c.t);
+      if(s){const f=el('i','',null,tr),a=Math.max(7,Math.min(19,s.start)),z=Math.max(7,Math.min(19,s.end));f.style.left=(a-7)/.12+'%';f.style.right=(19-z)/.12+'%'}
+      el('span','tm',stateOf(c)==='bad'?'Can’t read':longT(c.t)+(stateOf(c)==='check'?' ?':''),b);
+      b.onclick=()=>openCell(0,i)});
+    return;
+  }
+  const g=el('div','week',null,box);
+  el('div','hd','',g);dates.forEach(d=>{const h=el('div','hd',wd(d),g);el('b','',d.getDate(),h)});
+  people.forEach((p,r)=>{
+    const nb=el('button','nm '+nameState(p),p.name||'Name?',g);nb.onclick=()=>openName(r);
+    nb.setAttribute('aria-label',(p.name||'Missing name')+', edit name');
+    if(lastLinks.length&&p.name.trim()&&!lastLinks.some(l=>l.name.toLowerCase()===p.name.trim().toLowerCase()))el('small','','New',nb);
+    p.cells.forEach((c,i)=>{
+      const st=stateOf(c),b=el('button','c '+st,null,g),s=parseShift(c.t);
+      if(s&&st==='ok'){const f=el('i','',null,b),a=Math.max(7,Math.min(19,s.start)),z=Math.max(7,Math.min(19,s.end));f.style.top=(a-7)/.12+'%';f.style.bottom=(19-z)/.12+'%'}
+      el('span','',st==='bad'?'?':s?brief(c.t):(c.t&&c.t!=='-'?c.t.toUpperCase():'OFF'),b);
+      b.setAttribute('aria-label',`${p.name}, ${wd(dates[i],'long')}: ${longT(c.t)}${st==='check'?', needs checking':st==='bad'?', could not be read':''}`);
+      b.onclick=()=>openCell(r,i)})});
+  el('div','ft','Working',g);dates.forEach((_,i)=>el('div','ft',people.filter(p=>parseShift(p.cells[i].t)).length,g));
+}
+let needSign=false;                                      // sign-in ran out while a schedule was on screen
+const managing=()=>!!cred||needSign;
+function dock(note,bad){
+  const has=people.length>0&&!busy;show('dock',has&&!published&&!needSign);if(!has)return;
+  const n=todo().length,m=$('main'),t=$('dockT');
+  t.className=bad?'err':'mute';
+  if(n){m.textContent=n===1?'Check 1 unclear spot':`Check ${n} unclear spots`;m.className='btn vis';t.textContent=note||'The readings didn’t agree on '+(n===1?'one spot.':'these.')}
+  else{m.className='btn';m.textContent=managing()?'Publish to '+(people.length===1?'1 person':people.length+' people'):'Add to Apple Calendar';
+    t.textContent=note||(managing()?'Tap any shift or name to change it.':'Tap any day to change it.')}
+}
+$('main').onclick=()=>{const l=todo();if(l.length)return l[0].c<0?openName(l[0].r,true):openCell(l[0].r,l[0].c,true);managing()?publish():addMine()};
+
+/* ---------- editing sheet ---------- */
+let ed=null;                                             // {kind,r,c,guided}
+const STARTS=['7AM','9AM','11AM','12PM','1PM'],ENDS=['1PM','2PM','3PM','5PM','CL'];
+function openSheet(kind){
+  ['Shift','Name','Date'].forEach(k=>show('ed'+k,k===kind));$('shE').textContent='';
+  if(!$('sheet').open)$('sheet').showModal();$('sheet').scrollTop=0;
+}
+function crop(b){
+  const c=$('crop');if(!b||!img){show('crop',false);return}show('crop',true);
+  const px=(b[2]-b[0])*.02,x=Math.max(0,b[0]-px),y=Math.max(0,b[1]),w=b[2]-b[0]+px*2,h=b[3]-b[1],k=Math.min(6,760/w);
+  c.width=Math.round(w*k);c.height=Math.round(h*k);const q=c.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(img,x,y,w,h,0,0,c.width,c.height);
+}
+const buttons=(l,r)=>{show('shL',!!l);$('shB').style.gridTemplateColumns=l?'':'1fr';$('shL').textContent=l;$('shR').textContent=r};
+function openCell(r,c,guided){
+  const p=people[r],x=p.cells[c];ed={kind:'cell',r,c,guided};
+  $('shT').textContent=managing()?`${p.name||'No name'}, ${wd(dates[c],'long')}`:`${wd(dates[c],'long')}, ${md(dates[c])}`;
+  const seen=[...new Set((x.reads||[]).filter(isValid).filter(Boolean))],st=stateOf(x);
+  $('shS').textContent=st==='bad'?'This one could not be read. Pick the shift shown below.'
+    :st!=='check'?'':seen.length>1?'Read as '+seen.map(longT).join(' and ')+'. Which is it?'
+    :oddHours(x.t)?'These hours look unusual. Is this right?':'Not enough readings agreed. Is this right?';
+  crop(x.box);$('shI').value=isBad(x.t)?'':x.t;chips();
+  const left=todo().length;
+  buttons(guided?'':'Cancel',guided?(left>1?'Save and check next':'Save'):'Save');openSheet('Shift');
+}
+function chips(){
+  const v=$('shI').value.toUpperCase().trim(),s=parseShift(v),[a,b]=s?v.replace(/\s/g,'').split('-'):[ed.a,ed.b];ed.a=a;ed.b=b;
+  const fill=(id,l,on,f)=>{$(id).innerHTML='';l.forEach(t=>{const e=document.createElement('button');e.type='button';e.textContent=t==='CL'?'Closing':t.replace(/(AM|PM)/,' $1');e.className=on===t?'on':'';e.setAttribute('aria-pressed',on===t);e.onclick=()=>f(t);$(id).appendChild(e)})};
+  const put=()=>{$('shI').value=ed.a&&ed.b?ed.a+'-'+ed.b:'';const k=[ed.a,ed.b];chips();[ed.a,ed.b]=k;mark()};
+  const mark=()=>{};
+  fill('cA',STARTS,a,t=>{ed.a=t;put()});fill('cB',ENDS,b,t=>{ed.b=t;put()});
+  const off=!s&&isOff(v)?v:'';fill('cO',['OFF','PTO'],off,t=>{ed.a=ed.b=null;$('shI').value=t;chips()});
+}
+$('shI').oninput=()=>{$('shE').textContent='';ed.a=ed.b=null;chips()};
+function openName(r,guided){
+  const p=people[r];ed={kind:'name',r,c:-1,guided};
+  $('shT').textContent=p.isNew?'Add a person':'Name';$('shS').textContent=p.isNew?'They start with every day off. Tap a day to set a shift.':nameState(p)==='check'?'Is this spelled right? The name decides which calendar gets updated.':'';
+  crop(p.nbox);$('shN').value=p.name;
+  const box=$('cN');box.innerHTML='';
+  if(nameState(p)!=='ok')lastLinks.map(l=>l.name).filter(n=>!people.some(q=>q!==p&&q.name.toLowerCase()===n.toLowerCase())).slice(0,8).forEach(n=>{const e=document.createElement('button');e.textContent=n;e.onclick=()=>{$('shN').value=n};box.appendChild(e)});
+  buttons(p.isNew?'Cancel':'Remove',guided&&todo().length>1?'Save and check next':'Save');openSheet('Name');
+}
+$('addP').onclick=()=>{people.push({name:'',nameSure:true,isNew:true,cells:dates.map(()=>({t:'OFF',state:'ok',reads:[]}))});openName(people.length-1)};
+$('fixD').onclick=()=>{ed={kind:'date'};$('shT').textContent='Change the dates';$('shS').textContent='The other six days follow from the first one.';show('crop',false);$('shD').value=iso(dates[0]);buttons('Cancel','Save');openSheet('Date')};
+function closeSheet(){$('sheet').close()}
+$('sheet').addEventListener('close',()=>{if(ed&&ed.kind==='name'&&people[ed.r]&&people[ed.r].isNew&&!people[ed.r].name)people.splice(ed.r,1);ed=null;if(people.length)view()});
+$('sheet').onclick=e=>{if(e.target===$('sheet')){const b=$('sheet').getBoundingClientRect();if(e.clientY<b.top)closeSheet()}};
+$('shX').onclick=closeSheet;
+$('shL').onclick=()=>{if(ed.kind==='name'&&!people[ed.r].isNew)people.splice(ed.r,1);touched();closeSheet()};
+$('shR').onclick=()=>{
+  if(ed.kind==='date'){const v=$('shD').value;if(!v)return;const[y,m,d]=v.split('-').map(Number);
+    dates=dates.map((_,i)=>new Date(y,m-1,d+i));warnings=warnings.filter(w=>!/dates/.test(w));touched();return closeSheet()}
+  const p=people[ed.r];
+  if(ed.kind==='name'){const v=$('shN').value.trim();
+    if(!v){$('shE').textContent='Type a name.';return}
+    if(people.some(q=>q!==p&&q.name.trim().toLowerCase()===v.toLowerCase())){$('shE').textContent=v+' is already on this schedule. Add a last initial to tell them apart.';return}
+    p.name=v;p.nameSure=true;delete p.isNew;
+  }else{const v=$('shI').value.trim().toUpperCase();
+    if(ed.a&&!v||ed.b&&!v){$('shE').textContent='Pick both a start and an end.';return}
+    if(isBad(v)){$('shE').textContent='Use times like 7AM-3PM or 11AM-CL.';return}
+    if(!v&&stateOf(p.cells[ed.c])==='bad'){$('shE').textContent='Pick a shift, or tap OFF.';return}
+    p.cells[ed.c]={...p.cells[ed.c],t:v,done:true};
+  }
+  touched();const l=ed.guided?todo():[];
+  if(l.length){l[0].c<0?openName(l[0].r,true):openCell(l[0].r,l[0].c,true);view()}else closeSheet();
+};
+['shI','shN'].forEach(i=>$(i).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('shR').click()}});
+function touched(){if(published)$('shotS').textContent='Changed since you published';published=false}
+
+/* ---------- one person: add to Apple Calendar ---------- */
+async function addMine(){
+  const shifts=people[0].cells.map((c,i)=>{const s=parseShift(c.t);return{date:iso(dates[i]),start:s?s.start:null,end:s?s.end:null}});
+  $('main').disabled=true;
+  try{
+    const res=await fetch(API+'/shifts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:store.get('cal-token'),shifts})});
+    if(!res.ok)throw 0;
+    const{token}=await res.json();store.set('cal-token',token);
+    location.href='webcal://'+API.replace('https://','')+'/cal/'+token+'.ics';
+    dock('Saved. Tap Subscribe when your calendar asks.');
+  }catch(e){dock('Couldn’t reach the server. Use “Save .ics file” above instead.',true)}
+  $('main').disabled=false;
+}
 function buildICS(){
   const p=n=>String(n).padStart(2,'0'),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
   const ts=(d,h)=>`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}T${p(Math.floor(h))}${p(Math.round((h%1)*60))}00`;
-  const ev=rows.map((r,i)=>{const s=parseShift(r.text);if(!s)return'';
-    return['BEGIN:VEVENT',`UID:shift-${ts(r.date,0)}-${i}@shift-to-calendar`,`DTSTAMP:${stamp}`,`DTSTART:${ts(r.date,s.start)}`,`DTEND:${ts(r.date,s.end)}`,'SUMMARY:Carwash','END:VEVENT'].join('\r\n')}).filter(Boolean);
-  if(!ev.length)return null;
-  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Shift to Calendar//EN','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n');
+  const ev=people[0].cells.map((c,i)=>{const s=parseShift(c.t);if(!s)return'';
+    return['BEGIN:VEVENT',`UID:shift-${ts(dates[i],0)}-${i}@shift-to-calendar`,`DTSTAMP:${stamp}`,`DTSTART:${ts(dates[i],s.start)}`,`DTEND:${ts(dates[i],s.end)}`,'SUMMARY:Carwash','END:VEVENT'].join('\r\n')}).filter(Boolean);
+  return ev.length?['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Shift to Calendar//EN','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n')+'\r\n':null;
 }
-$('dl').onclick=()=>{const t=buildICS();if(!t)return msg('No shifts to add.',1);
+$('dl').onclick=()=>{
+  if(todo().length)return dock('Check the unclear days first.',true);
+  const t=buildICS();if(!t)return dock('There are no shifts to save this week.',true);
   const a=document.createElement('a');a.href=URL.createObjectURL(new File([t],'carwash-schedule.ics',{type:'text/calendar'}));a.download='carwash-schedule.ics';document.body.appendChild(a);a.click();a.remove()};
 
 /* ---------- manager: Google sign-in + whole crew ---------- */
 const jwtEmail=t=>{try{const p=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return p.exp*1000>Date.now()?p.email:null}catch(e){return null}};
 function setHost(token){
-  const email=token&&jwtEmail(token);
-  cred=email?token:'';
-  $('hostbar').classList.toggle('hide',!cred);$('mgr').classList.toggle('hide',!!cred);$('nameCard').classList.toggle('hide',!!cred);
-  ['res','review','links'].forEach(i=>$(i).classList.add('hide'));
-  $('who').textContent=cred?'Manager: '+email:'';
-  $('sub').textContent=cred?'Upload the schedule. Everyone’s calendar link updates by itself.':'Upload your schedule, type your name, add your shifts to Apple Calendar.';
-  try{cred?sessionStorage.setItem('cred',cred):sessionStorage.removeItem('cred')}catch(e){}
-  if(cred)loadLinks();
+  const email=token&&jwtEmail(token),back=needSign&&!!email&&email===hostEmail;
+  if(!back){people=[];img=null;lastLinks=[];published=false;msg('')}
+  cred=email?token:'';needSign=false;if(email)hostEmail=email;
+  $('who').textContent=cred?email:'';store.set('cred',cred||null,sessionStorage);
+  signText();view();
+  if(cred&&!back)loadLinks();
 }
+let hostEmail='';
+function signText(){
+  $('mgrT').textContent=needSign?'Sign in again to publish':'Do you make the schedule?';
+  $('gmsg').textContent=needSign?'Google signed you out after an hour. The schedule and your changes are still here.':'Sign in to upload it once and update everyone’s calendar.'}
+function expired(){needSign=true;cred='';store.set('cred',null,sessionStorage);signText();view();$('mgr').scrollIntoView({behavior:'smooth',block:'center'})}
 $('signout').onclick=()=>{try{google.accounts.id.disableAutoSelect()}catch(e){}setHost('')};
 function initGoogle(tries=0){
-  if(!hasId){$('mgr').classList.add('hide');return}
-  if(!window.google||!google.accounts){if(tries<40)setTimeout(()=>initGoogle(tries+1),250);else $('gmsg').textContent='Google sign-in could not load.';return}
+  if(!hasId){$('mgr').remove();const s=document.createElement('div');s.id='mgr';s.className='hide';s.innerHTML='<i id="mgrT"></i><i id="gmsg"></i>';document.body.appendChild(s);return}
+  if(!window.google||!google.accounts){if(tries<40)setTimeout(()=>initGoogle(tries+1),250);else $('gmsg').textContent='Google sign-in did not load. Reload the page to try again.';return}
   google.accounts.id.initialize({client_id:CLIENT_ID,callback:r=>setHost(r.credential)});
-  google.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',text:'signin_with'});
+  google.accounts.id.renderButton($('gbtn'),{theme:matchMedia('(prefers-color-scheme:dark)').matches?'filled_blue':'outline',size:'large',text:'signin_with'});
 }
-try{const c=sessionStorage.getItem('cred');if(c)setHost(c)}catch(e){}
-initGoogle();
-(async()=>{let s='v6';
-  if(!hasApi)s+=' · Worker address missing: set API in config.js';
-  else try{const r=await fetch(API+'/');s+=(await r.text()).includes('Shift Cal')?' · server connected':' · that address is not the Shift Cal Worker (check API in config.js)'}
-  catch(e){try{await fetch(API+'/',{mode:'no-cors'});s+=' · server reachable'}catch(e2){s+=' · server not reachable (check API in config.js)'}}
-  s+=hasId?' · manager sign-in on':' · manager sign-in off (add CLIENT_ID in config.js)';$('ver').textContent=s})();
 async function hostPost(path,body){
   let r;try{r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:cred,...body})})}catch(e){throw 'network'}
-  if(r.status===401){setHost('');$('gmsg').textContent='Session ended. Sign in again.';throw 'signin'}
+  if(r.status===401)throw 'signin';
   if(r.status===403)throw 'notallowed';
-  if(!r.ok)throw 'server '+r.status;return r.json();
-}
-function renderTable(){
-  const tb=$('tbl');tb.innerHTML='';
-  const hr=tb.insertRow();hr.appendChild(document.createElement('th'));
-  dates.forEach(d=>{const th=document.createElement('th');th.textContent=d.toLocaleDateString('en-US',{weekday:'short'})+' '+(d.getMonth()+1)+'/'+d.getDate();hr.appendChild(th)});
-  people.forEach(pp=>{
-    const tr=tb.insertRow(),nm=tr.insertCell();nm.className='nm';
-    const ni=document.createElement('input');ni.type='text';ni.value=pp.name;ni.setAttribute('aria-label','Name');ni.oninput=()=>pp.name=ni.value;nm.appendChild(ni);
-    pp.cells.forEach((t,i)=>{
-      const td=tr.insertCell(),inp=document.createElement('input');inp.type='text';inp.value=t;inp.autocapitalize='characters';
-      inp.setAttribute('aria-label',pp.name+' '+dates[i].toDateString());
-      const chk=()=>{pp.cells[i]=inp.value;inp.classList.toggle('bad',isBad(inp.value))};
-      inp.oninput=chk;chk();td.appendChild(inp);
-    });
-  });
-  $('review').classList.remove('hide');$('review').scrollIntoView({behavior:'smooth'});
+  if(!r.ok)throw 'server';return r.json();
 }
 const url=t=>API+'/s/'+t;
-function showLinks(links,scroll){
-  lastLinks=links;const box=$('list');box.innerHTML='';
-  links.sort((a,b)=>a.name.localeCompare(b.name)).forEach(l=>{
-    const row=document.createElement('div');row.className='row';
-    const who=document.createElement('div');who.className='who';
-    const b=document.createElement('b');b.textContent=l.name;const s=document.createElement('small');s.textContent=url(l.token);
-    who.append(b,s);row.appendChild(who);
-    const copy=document.createElement('button');copy.className='sm';copy.textContent='Copy';
-    copy.onclick=async()=>{try{await navigator.clipboard.writeText(url(l.token));copy.textContent='Copied';setTimeout(()=>copy.textContent='Copy',1500)}catch(e){prompt('Copy this link',url(l.token))}};
-    row.appendChild(copy);
-    if(navigator.share){const sh=document.createElement('button');sh.className='sm ghost';sh.textContent='Share';
+function drawLinks(){
+  const box=$('list');box.innerHTML='';
+  lastLinks.sort((a,b)=>newTokens.has(b.token)-newTokens.has(a.token)||a.name.localeCompare(b.name)).forEach(l=>{
+    const row=document.createElement('div');row.className='lrow';
+    const b=document.createElement('b');b.textContent=l.name;if(newTokens.has(l.token)){const s=document.createElement('small');s.textContent='New, send this link';b.appendChild(s)}row.appendChild(b);
+    const copy=document.createElement('button');copy.textContent='Copy';copy.setAttribute('aria-label','Copy '+l.name+'’s link');
+    copy.onclick=()=>copyText(url(l.token),copy,'Copy');row.appendChild(copy);
+    if(navigator.share){const sh=document.createElement('button');sh.className='go';sh.textContent='Send';sh.setAttribute('aria-label','Send '+l.name+' their link');
       sh.onclick=()=>navigator.share({text:l.name+', here is your Carwash schedule calendar:',url:url(l.token)}).catch(()=>{});row.appendChild(sh)}
-    box.appendChild(row);
-  });
-  $('links').classList.toggle('hide',!links.length);
-  if(scroll&&links.length)$('links').scrollIntoView({behavior:'smooth'});
+    box.appendChild(row)});
 }
-async function loadLinks(){try{showLinks((await hostPost('/host/links',{})).links)}catch(e){}}
-$('copyall').onclick=async()=>{const t=lastLinks.map(l=>l.name+': '+url(l.token)).join('\n');
-  try{await navigator.clipboard.writeText(t);$('copyall').textContent='Copied all';setTimeout(()=>$('copyall').textContent='Copy all links',1500)}catch(e){prompt('Copy these links',t)}};
-$('pub').onclick=async()=>{
-  const pm=$('pmsg');
-  if(document.querySelector('td input.bad')){pm.textContent='Fix the red cells first (or clear them for a day off).';pm.className='msg err';return}
-  const out=people.filter(x=>x.name.trim()).map(x=>({name:x.name.trim(),shifts:x.cells.map((t,i)=>{const s=parseShift(t);return{date:iso(dates[i]),start:s?s.start:null,end:s?s.end:null}})}));
-  $('pub').disabled=true;pm.textContent='Publishing…';pm.className='msg';
-  try{const r=await hostPost('/host/publish',{people:out});pm.textContent='Published. Everyone’s calendar updates shortly.';showLinks(r.links,true)}
-  catch(e){pm.textContent=e==='signin'?'Session ended. Sign in again.':e==='notallowed'?'This Google account is not allowed to manage the schedule.':e==='network'?'Could not connect to '+API+'. Open that address in a browser tab; it should say "Shift Cal is running".':String(e).startsWith('server')?'The Worker answered with an error ('+e+'). Check the Worker\u2019s KV binding is named CAL.':'Could not reach the server. Try again.';pm.className='msg err'}
-  $('pub').disabled=false;
-};
+async function copyText(t,b,label){try{await navigator.clipboard.writeText(t);b.textContent='Copied';setTimeout(()=>b.textContent=label,1500)}catch(e){prompt('Copy this',t)}}
+$('copyall').onclick=()=>copyText(lastLinks.map(l=>l.name+': '+url(l.token)).join('\n'),$('copyall'),'Copy all links');
+async function loadLinks(){try{lastLinks=(await hostPost('/host/links',{})).links;drawLinks();if(!busy)view()}catch(e){if(e==='signin'&&!busy&&!people.length)setHost('')}}
+async function publish(){
+  if(needSign||!jwtEmail(cred))return expired();
+  const names=people.map(p=>p.name.trim().toLowerCase()),dup=people.find((p,i)=>names.indexOf(names[i])!==i);
+  if(dup)return dock(dup.name+' is listed twice. Rename or remove one.',true);
+  const out=people.map(p=>({name:p.name.trim(),shifts:p.cells.map((c,i)=>{const s=parseShift(c.t);return{date:iso(dates[i]),start:s?s.start:null,end:s?s.end:null}})}));
+  $('main').disabled=true;$('main').textContent='Publishing…';
+  try{
+    const r=await hostPost('/host/publish',{people:out}),had=new Set(lastLinks.map(l=>l.token));
+    firstLinks=!had.size;newTokens=had.size?new Set(r.links.filter(l=>!had.has(l.token)).map(l=>l.token)):new Set();
+    const now=new Set(r.links.map(l=>l.token));lastLinks=[...r.links,...lastLinks.filter(l=>!now.has(l.token))];
+    drawLinks();published=true;warnings=[];stats=null;view();$('shotS').textContent=`Published to ${out.length===1?'1 person':out.length+' people'}. Calendars update within a few hours.`;
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){
+    if(e==='signin')expired();
+    else dock(e==='notallowed'?'This Google account isn’t allowed to publish the schedule.':e==='network'?'Publishing didn’t go through. Check your connection and try again.':'The server had a problem saving. Wait a minute and try again.',true);
+  }
+  $('main').disabled=false;if(!published&&!needSign&&$('main').textContent==='Publishing…'){const t=$('dockT').textContent,b=$('dockT').className==='err';dock(t,b)}
+}
+const saved=store.get('cred',sessionStorage);if(saved)setHost(saved);else view();
+initGoogle();
+$('ver').textContent=VERSION+(hasApi?'':'. Set API in config.js to turn on calendar links.');
+
 </script>
 </body>
 </html>
